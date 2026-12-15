@@ -1,0 +1,581 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<title>Halfwaardetijd tracker: halveringstijd in een grafiek</title>
+<meta name="description" content="Houd bij hoe een niveau stijgt met elke toevoeging en daalt met de halfwaardetijd (halveringstijd). Met grafiek, prognose en 24-uursgemiddelde. Alles blijft in je browser.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<style>
+/* Literata wordt meegeleverd (SIL Open Font License, zie fonts/OFL.txt): geen Google Fonts nodig. */
+@font-face{font-family:'Literata';font-style:normal;font-weight:400 600;font-display:swap;src:url(fonts/literata-latin-ext.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:'Literata';font-style:normal;font-weight:400 600;font-display:swap;src:url(fonts/literata-latin.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+</style>
+<style>
+/* VOICE: rustig, klinisch, precies — een meetinstrument, geen speelgoed.
+   IDEA: een laboratoriumplaat: één grote curve met het logboek ernaast.
+   PICTURE: de niveaucurve zelf, zoombaar, met schuifbalk en prognose.
+   COLOUR and TYPE: wit, inkt #10131a, pruisisch blauw voor het niveau, oranje (amber) voor hetzelfde mét dagelijkse herhaling, karmijn voor toevoegingen; Literata.
+   LAYOUT: kerncijfers bovenaan, grafiek op volle breedte, invoer + logboek eronder in twee kolommen. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1217);--ink:light-dark(#10131a,#e8eaf0);--mute:light-dark(#5b6170,#9aa1b2);--line:light-dark(#e3e6ec,#262b36);--pr:light-dark(#0b4f8a,#6fb0ee);--cm:light-dark(#c1121f,#ff6b74);--rp:light-dark(#b06f00,#e3a63a);--soft:light-dark(#f3f6fa,#161b24);--field:light-dark(#fff,#12161d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Literata,Georgia,serif;overflow-x:clip}
+.band{padding:clamp(20px,3vw,40px) max(4vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(28px,4vw,40px);line-height:1.05;font-weight:600;margin:0 0 6px;text-wrap:balance}
+h2{font-size:20px;font-weight:600;margin:0 0 12px}
+.sub{color:var(--mute);margin:0;font-size:15px}
+button,input,textarea,select{font:inherit;font-size:16px;color:var(--ink)}
+button{min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:var(--field);cursor:pointer}
+button:hover{border-color:var(--pr)}button.pri{background:var(--pr);border-color:var(--pr);color:light-dark(#fff,#0f1217);font-weight:600}
+button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--pr);outline-offset:2px}
+input,textarea{min-height:44px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--field);width:100%}
+label{font-size:14px;color:var(--mute);display:block;margin-bottom:4px}
+input[type=checkbox]{width:20px;height:20px;min-height:0;margin:0;padding:0;flex:none;accent-color:var(--pr);cursor:pointer}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{display:flex;flex-wrap:wrap;gap:20px 40px;align-items:flex-end;justify-content:space-between}
+.kpis{display:flex;flex-wrap:wrap;gap:12px 36px}
+.kpi b{display:block;font-size:clamp(30px,5vw,48px);line-height:1;font-weight:600;color:var(--pr)}
+.kpi span{font-size:14px;color:var(--mute)}
+.kpi.s b{font-size:clamp(22px,3vw,28px);color:var(--ink)}
+#status{font-size:13px;color:var(--mute);margin-top:8px}
+#status.err{color:var(--cm);font-weight:600}
+</style>
+<header class="band" style="padding-bottom:8px"><div class="wrap">
+  <div class="top">
+    <div>
+      <h1>Niveau in functie van de tijd</h1>
+      <p class="sub">Elke toevoeging komt er rechtlijnig bij over de opnameduur; het totaal daalt intussen met de halfwaardetijd, ook halveringstijd genoemd.</p>
+      <div id="status">Laden…</div>
+    </div>
+    <div class="kpis">
+      <div class="kpi"><b id="kNow" class="num">–</b><span>huidig niveau</span></div>
+      <div class="kpi s"><b id="k24" class="num">–</b><span>over 24 uur (zonder nieuwe toevoeging)</span></div>
+      <div class="kpi s"><b id="kLast" class="num">–</b><span>laatste toevoeging</span></div>
+    </div>
+  </div>
+</div></header>
+
+<style>
+.ctrl{display:flex;flex-wrap:wrap;gap:8px;align-items:end;margin-bottom:10px}
+.ctrl .rng{display:flex;gap:8px;flex-wrap:wrap;margin-left:auto}
+.ctrl .rng div{width:200px}
+.chart{position:relative;height:clamp(360px,55vh,560px);border:1px solid var(--line);border-radius:12px;background:var(--bg)}
+#chart{position:absolute;inset:0}
+.hint{font-size:13px;color:var(--mute);margin:8px 0 0}
+.lines{display:flex;flex-wrap:wrap;gap:0 22px;margin:0 0 8px;padding:0;border:0}
+.lines .key{display:inline-flex;align-items:center;gap:8px;min-height:36px;margin:0;font-size:14px;color:var(--ink)}
+.lines label.key{cursor:pointer}.lines .key.off{color:var(--mute)}.lines .key.off svg{opacity:.45}
+.lines svg,.tk{flex:none;width:26px;height:8px}.tk{vertical-align:middle;margin-right:6px}
+.chk{display:flex;align-items:center;gap:10px;min-height:32px;margin:0 0 12px;font-size:15px;color:var(--ink);cursor:pointer}
+@media(max-width:600px){.ctrl .rng{margin-left:0;width:100%}.ctrl .rng div{width:calc(50% - 4px)}}
+</style>
+<section class="band" style="padding-top:12px"><div class="wrap">
+  <div class="ctrl">
+    <button data-p="1">Dag</button><button data-p="7">Week</button><button data-p="30">Maand</button><button data-p="0">Alles</button>
+    <div class="rng"><div><label for="from">Van</label><input type="datetime-local" id="from"></div><div><label for="to">Tot</label><input type="datetime-local" id="to"></div></div>
+  </div>
+  <div class="lines" role="group" aria-label="Lijnen in de grafiek">
+    <span class="key"><svg data-k="niv"></svg>Niveau</span>
+    <span class="key"><svg data-k="prog"></svg>Prognose zonder herhaling</span>
+    <label class="key"><input type="checkbox" id="lR"><svg data-k="rep"></svg>Niveau met dagelijkse herhaling</label>
+    <label class="key"><input type="checkbox" id="lA"><svg data-k="avg"></svg>24-uursgemiddelde zonder herhaling</label>
+    <label class="key"><input type="checkbox" id="lG"><svg data-k="avgrep"></svg>24-uursgemiddelde met dagelijkse herhaling</label>
+    <label class="key"><input type="checkbox" id="lL">Enkel de laatste herhaling telt</label>
+  </div>
+  <div class="chart"><div id="chart"></div></div>
+  <p class="hint" id="repHint" hidden>Er wordt nog niets herhaald. Vink in het logboek bij een toevoeging "Dagelijks" aan, dan verschijnen de oranje lijnen.</p>
+  <p class="hint">Scrollen met het muiswiel zoomt in en uit, slepen in de grafiek schuift de tijd op, en met de balk onderaan kun je de periode uitrekken. "Zonder herhaling" toont het verloop met enkel de toevoegingen uit het logboek. "Met dagelijkse herhaling" (oranje) telt daar de aangevinkte toevoegingen elke dag op hetzelfde uur nog eens bij, vanaf de dag na die toevoeging, dus ook in het verleden. Met "Enkel de laatste herhaling telt" stopt een herhaling zodra een latere aangevinkte toevoeging begint. Het 24-uursgemiddelde is op elk tijdstip het gemiddelde niveau van de 24 uur ervoor.</p>
+</div></section>
+
+<style>
+.grid{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:28px}
+.card{border:1px solid var(--line);border-radius:12px;padding:20px;background:var(--soft)}
+.row{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:10px;margin-bottom:12px}
+.btns{display:flex;gap:8px;flex-wrap:wrap}
+.log{max-height:480px;overflow:auto;border-top:1px solid var(--line)}
+table{width:100%;border-collapse:collapse}
+td,th{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left}
+th{font-size:13px;color:var(--mute);font-weight:400;position:sticky;top:0;background:var(--soft)}
+td.r,th.r{text-align:right}td.c,th.c{text-align:center}td.c input{display:inline-block;vertical-align:middle}
+td .btns button{min-height:36px;padding:0 10px;font-size:14px}
+@media(max-width:600px){.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:9em;text-align:start!important}.stack td::before{content:attr(data-l);float:inline-start;width:8.5em;margin-inline-start:-9em;color:var(--mute);font-size:13px}.stack td .btns{justify-content:flex-start!important}}
+tr.ed td{background:light-dark(#e8f0f8,#1a2533)}
+.empty{color:var(--mute);padding:18px 0}
+@media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){table{font-size:14px}.row{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band" style="padding-top:0"><div class="wrap grid">
+  <div>
+    <div class="card" style="margin-bottom:20px">
+      <h2 id="fTitle">Toevoeging registreren</h2>
+      <form id="form">
+        <div class="row">
+          <div><label for="fT">Datum en tijdstip</label><input type="datetime-local" id="fT" required></div>
+          <div><label for="fA">Hoeveelheid</label><input type="number" id="fA" step="any" min="0" value="1" required inputmode="decimal"></div>
+        </div>
+        <label class="chk"><input type="checkbox" id="fR">Elke dag op dit uur herhalen in de oranje lijnen</label>
+        <div class="btns"><button class="pri" type="submit" id="fBtn">Toevoegen</button><button type="button" id="fNow">Nu</button><button type="button" id="fCancel" hidden>Annuleren</button></div>
+      </form>
+    </div>
+    <div class="card" style="margin-bottom:20px">
+      <h2>Instellingen</h2>
+      <div class="row"><div><label for="sH">Halfwaardetijd (uur)</label><input type="number" id="sH" step="any" min="0.1"></div><div><label for="sD">Opnameduur (uur)</label><input type="number" id="sD" step="any" min="0"></div></div>
+      <div class="row"><div><label for="sU">Hoeveelheid die 100% is</label><input type="number" id="sU" step="any" min="0.0001"></div><div><label for="sF">Prognose (dagen)</label><input type="number" id="sF" step="1" min="0"></div></div>
+    </div>
+    <div class="card">
+      <h2>Importeren / exporteren</h2>
+      <label for="io">Eén toevoeging per regel: dd/mm/jjjj uu:mm;hoeveelheid (eventueel met ;dagelijks erachter)</label>
+      <textarea id="io" rows="5" placeholder="05/12/2026 08:00;1"></textarea>
+      <div class="btns" style="margin-top:10px"><button type="button" id="imp">Importeer regels</button><button type="button" id="exp">Exporteer en kopieer</button><button type="button" id="bSave">Back-up bewaren</button><button type="button" id="bLoad">Back-up terugzetten</button><button type="button" id="bWipe">Alles wissen</button><input type="file" id="bFile" accept=".json,application/json" aria-label="Back-upbestand kiezen" hidden></div>
+      <p class="hint" id="ioMsg"></p>
+      <p class="hint">Je gegevens staan alleen in deze browser, op dit toestel. Wis je de browsergegevens, dan zijn ze weg, en Safari kan ze zelf wissen als je de pagina 7 dagen niet bezoekt. Bewaar daarom geregeld een back-up. Met dat bestand zet je ze ook over naar een ander toestel.</p>
+    </div>
+  </div>
+  <div class="card">
+    <h2>Logboek van toevoegingen</h2>
+    <div class="log"><table class="stack"><thead><tr><th>Datum</th><th>Tijd</th><th class="r">Hoeveelheid</th><th class="r">Niveau na opname</th><th class="c">Dagelijks</th><th></th></tr></thead><tbody id="tb"></tbody></table><div id="empty" class="empty" hidden>Nog geen toevoegingen. Registreer er een links.</div></div>
+  </div>
+</div></section>
+
+<style>
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 8px 8px 16px;border-radius:10px;display:flex;gap:12px;align-items:center;font-size:15px;box-shadow:0 6px 20px rgba(0,0,0,.25)}
+#toast button{background:transparent;color:inherit;border-color:currentColor;min-height:36px}
+#toast.err{background:var(--cm);padding-right:16px}
+a.btn{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:var(--field);color:var(--ink);text-decoration:none}
+a.btn:hover{border-color:var(--pr)}
+button:disabled{opacity:.6;cursor:progress}
+</style>
+<style>
+footer{font-size:14px;color:var(--mute)}footer a{color:var(--pr)}
+</style>
+<footer class="band" style="padding-top:0"><div class="wrap">Wat je invult, blijft in deze browser en wordt nergens naartoe gestuurd. <a href="https://github.com/janstuyck/halfwaardetijd-tracker/blob/main/README_nl.md">Handleiding en voorbeelden</a> · <a href="https://github.com/janstuyck/halfwaardetijd-tracker">Broncode</a> (MIT-licentie)</div></footer>
+<div id="toast" hidden><span id="tMsg"></span><button id="tUndo">Ongedaan maken</button></div>
+
+<script src="vendor/echarts.min.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const H=3600e3, DAY=864e5;
+const DEF={half:24,dur:1,unit:1,ahead:7}, ONOFF={line_rep:true,line_avg:true,line_avg_rep:true,rep_last:false};
+const TOGGLES={lR:'line_rep',lA:'line_avg',lG:'line_avg_rep',lL:'rep_last'};
+let S={entries:[],settings:{...DEF,...ONOFF}};
+let G=null; /* wat de grafiek nu toont: {ents, all, now, any, ...}, zie build() */
+let editId=null, chart=null, lastDel=null, toastT=null, lastOk=0;
+
+const pad=n=>String(n).padStart(2,'0');
+const toLocalInput=t=>{const d=new Date(t);return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`};
+const fromLocalInput=v=>{const m=/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(v||'');return m?new Date(+m[1],m[2]-1,+m[3],+m[4],+m[5]).getTime():NaN};
+const fD=t=>new Date(t).toLocaleDateString('nl-BE',{weekday:'short',day:'2-digit',month:'2-digit',year:'numeric'});
+const fT=t=>new Date(t).toLocaleTimeString('nl-BE',{hour:'2-digit',minute:'2-digit'});
+const pct=v=>(v>=10?v.toFixed(1):v.toFixed(2)).replace('.',',')+'%';
+const fN=v=>String(+v.toFixed(4)).replace('.',',');
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+
+function clean(v){
+  const st=Object.assign({...DEF},v&&v.settings||{});
+  for(const k in DEF){st[k]=Number(st[k]);if(!isFinite(st[k]))st[k]=DEF[k]}
+  for(const k in ONOFF)if(typeof st[k]!=='boolean')st[k]=ONOFF[k];
+  const en=(v&&Array.isArray(v.entries)?v.entries:[]).map(e=>({id:String(e.id||uid()).replace(/[^a-z0-9]/gi,'').slice(0,24)||uid(),t:Number(e.t),a:Number(e.a),daily:!!e.daily})).filter(e=>isFinite(e.t)&&isFinite(e.a));
+  return {entries:en,settings:st};
+}
+
+/* niveau in % op tijdstip t: opname a/D per uur gedurende D, met gelijktijdige eerste-orde afname */
+function level(t){
+  const K=Math.LN2/Math.max(S.settings.half,0.01), Dh=Math.max(S.settings.dur,0.001);
+  const c=(1-Math.exp(-K*Dh))/K/Dh;
+  let L=0;
+  for(const e of S.entries){
+    const uh=(t-e.t)/H; if(uh<=0)continue;
+    L+= uh<=Dh ? e.a/Dh*(1-Math.exp(-K*uh))/K : e.a*c*Math.exp(-K*(uh-Dh));
+  }
+  return L/S.settings.unit*100;
+}
+
+/* Hetzelfde als level(), maar voor een hele reeks oplopende tijdstippen in één doorgang: wat al
+   volledig opgenomen is, hoeft maar één keer opgeteld te worden en neemt daarna samen af.
+   Zo blijft de grafiek vlot, ook met een jaar aan toevoegingen. ents staat op volgorde van tijd.
+   L = het niveau in %, A = alles wat er tot dan toe ooit bij kwam, in %. */
+function sweep(ts,ents,st){
+  const K=Math.LN2/Math.max(st.half,0.01), Dh=Math.max(st.dur,0.001), c=(1-Math.exp(-K*Dh))/K/Dh;
+  const L=[], A=[]; let i=0, j=0, rest=0, sum=0, tp=ts[0];
+  for(const t of ts){
+    rest*=Math.exp(-K*(t-tp)/H);tp=t;
+    while(i<ents.length&&ents[i].t<t)i++;                 /* begonnen */
+    while(j<i&&(t-ents[j].t)/H>Dh){const e=ents[j++];rest+=e.a*c*Math.exp(-K*((t-e.t)/H-Dh));sum+=e.a}  /* opname voorbij */
+    let l=rest, a=sum;
+    for(let n=j;n<i;n++){const e=ents[n],uh=(t-e.t)/H;l+=e.a/Dh*(1-Math.exp(-K*uh))/K;a+=e.a*uh/Dh}     /* opname bezig */
+    L.push(l/st.unit*100);A.push(a/st.unit*100);
+  }
+  return {L,A};
+}
+
+/* Het gemiddelde niveau over de 24 uur vóór elk tijdstip, exact (geen steekproef).
+   Per uur verdwijnt K × niveau. Over 24 uur verdwijnt er dus K × 24 × gemiddelde, en dat is
+   ook: wat er in die 24 uur bij kwam, min wat het niveau intussen gestegen is. */
+function average(ts,ents,st){
+  const K=Math.LN2/Math.max(st.half,0.01), n=sweep(ts,ents,st), v=sweep(ts.map(t=>t-DAY),ents,st);
+  return ts.map((_,i)=>Math.max(0,((n.A[i]-v.A[i])-(n.L[i]-v.L[i]))/(K*24)));
+}
+
+/* De dagelijkse herhalingen van de aangevinkte toevoegingen, telkens vanaf de dag erna tot end, dus
+   ook in het verleden. Elke dag op hetzelfde uur van de klok, ook als tussendoor het zomer- of
+   winteruur ingaat. Ze komen boven op alles wat in het logboek staat.
+   onlyLast: een herhaling stopt zodra de volgende aangevinkte toevoeging begint, zodat op elk moment
+   enkel de laatste doorloopt. ents staat op volgorde van tijd. */
+function repeats(ents,end,onlyLast){
+  const out=[], ticked=ents.filter(e=>e.daily);
+  for(const [i,e] of ticked.entries()){
+    const d=new Date(e.t), stop=onlyLast&&i+1<ticked.length?ticked[i+1].t:Infinity;
+    for(let n=1;;n++){
+      const t=new Date(d.getFullYear(),d.getMonth(),d.getDate()+n,d.getHours(),d.getMinutes(),d.getSeconds()).getTime();
+      if(t>end||t>=stop)break;
+      out.push({t,a:e.a});
+    }
+  }
+  return out;
+}
+
+function setStatus(s,err){const el=$('#status');el.textContent=s;el.classList.toggle('err',!!err)}
+
+/* ---- opslag in deze browser ----
+   Alles staat in localStorage, op het toestel van wie de pagina opent. Er gaat niets naar een server.
+   api() werkt net als een kleine server: een aanvraag erin, de volledige nieuwe toestand eruit. De rest
+   van de pagina weet dus niet waar de gegevens staan. */
+const KEY='halfwaardetijd-tracker';   /* een eigen naam: alle pagina's op dezelfde github.io-site delen localStorage */
+const LIMITS={half:[1e-6,1e5],dur:[0,1000],unit:[1e-6,1e6],ahead:[0,366]};
+const TXT={ok:'Bewaard in deze browser · bijgewerkt om ', down:'Gegevens niet gelezen: '};
+const refused=msg=>Object.assign(new Error(msg),{reachable:true});
+const newId=()=>[...crypto.getRandomValues(new Uint8Array(8))].map(b=>b.toString(16).padStart(2,'0')).join('');
+
+function checkEntry(e){
+  const t=e&&e.t, a=e&&e.a;
+  if(!Number.isInteger(t)||t<946684800000||t>=4102444800000)throw refused('het tijdstip moet tussen 2000 en 2100 liggen');
+  if(typeof a!=='number'||!(a>=0&&a<=1e6))throw refused('de hoeveelheid moet tussen 0 en 1 000 000 liggen');
+  return {t,a,daily:!!e.daily};
+}
+function checkSettings(v){
+  const out={};
+  for(const k in LIMITS)if(v&&v[k]!==undefined){const x=v[k],[lo,hi]=LIMITS[k];if(typeof x!=='number'||!(x>=lo&&x<=hi))throw refused('deze waarde kan niet');out[k]=x}
+  for(const k in ONOFF)if(v&&typeof v[k]==='boolean')out[k]=v[k];
+  return out;
+}
+/* controleert alles wat van buiten komt: de bewaarde tekst en een teruggezette back-up */
+function checkAll(v){
+  if(!v||!Array.isArray(v.entries))throw new Error('dit is geen geldige back-up');
+  const ids=new Set();
+  return {entries:v.entries.map(e=>{let id=e&&e.id;if(!/^[a-z0-9]{1,24}$/i.test(id)||ids.has(id))id=newId();ids.add(id);return {id,...checkEntry(e)}}),
+    settings:checkSettings(v.settings)};
+}
+function load(){
+  let raw;
+  try{raw=localStorage.getItem(KEY)}catch(e){throw new Error('deze browser laat niet toe dat de pagina gegevens bewaart')}
+  if(!raw)return {entries:[],settings:{}};
+  try{return checkAll(JSON.parse(raw))}catch(e){throw new Error('de bewaarde gegevens zijn beschadigd; zet een back-up terug of wis alles')}
+}
+function save(db){
+  try{localStorage.setItem(KEY,JSON.stringify({entries:db.entries,settings:db.settings}))}
+  catch(e){throw new Error('de browser kon de gegevens niet bewaren (geblokkeerd of vol)')}
+}
+async function api(method,path,body){
+  const db=load(), [what,id]=path.split('/'); let added;
+  const at=()=>{const i=db.entries.findIndex(e=>e.id===id);if(i<0)throw refused('deze toevoeging bestaat niet meer, misschien is ze in een ander tabblad verwijderd');return i};
+  if(what==='entries'&&method==='POST'){
+    /* één toevoeging komt er altijd bij; bij een lijst (importeren) worden exact dezelfde regels overgeslagen */
+    const list=Array.isArray(body), seen=new Set(db.entries.map(e=>e.t+';'+e.a));added=0;
+    for(const x of list?body:[body]){const e=checkEntry(x),k=e.t+';'+e.a;if(list&&seen.has(k))continue;seen.add(k);db.entries.push({id:newId(),...e});added++}
+  }
+  else if(what==='entries'&&method==='PUT'){const i=at();db.entries[i]={id,...checkEntry({daily:db.entries[i].daily,...body})}}
+  else if(what==='entries'&&method==='DELETE')db.entries.splice(at(),1);
+  else if(what==='settings'&&method==='PUT')Object.assign(db.settings,checkSettings(body));
+  if(method!=='GET')save(db);
+  return {...db,added};
+}
+let queue=Promise.resolve();
+function send(method,path,body){
+  const p=queue.then(()=>api(method,path,body)).then(v=>{show(v);return v});
+  queue=p.catch(()=>{});
+  return p;
+}
+function show(v){
+  S=clean(v);lastOk=Date.now();
+  fillSettings();fillAmount();render();
+  setStatus(TXT.ok+fT(lastOk));
+}
+function fail(what,e){
+  const msg=`${what}: ${e.message}`;
+  toast(msg,false,true);
+  if(e.reachable){
+    /* er kwam wel een antwoord (bv. de toevoeging is intussen elders verwijderd):
+       haal de actuele gegevens op, maar laat de foutmelding staan */
+    setStatus(msg+'.',true);
+    send('GET','state').then(()=>setStatus(msg+'. Je ziet nu de actuele gegevens.',true)).catch(()=>{});
+  }else setStatus(msg+'.'+(lastOk?` Je ziet de gegevens van ${fT(lastOk)}.`:''),true);
+}
+function refresh(){
+  return send('GET','state').catch(e=>{
+    setStatus(`${TXT.down}${e.message}.`+(lastOk?` Je ziet de gegevens van ${fT(lastOk)}.`:''),true);
+    render();
+  });
+}
+
+const probe=document.createElement('i');probe.style.display='none';document.body.appendChild(probe);
+function css(n){probe.style.color=`var(${n})`;return getComputedStyle(probe).color}
+
+function build(){
+  const now=Date.now(), st=S.settings, byT=(a,b)=>a.t-b.t, ents=[...S.entries].sort(byT);
+  const start=Math.min(ents.length?ents[0].t-H:now, now-7*DAY);
+  /* staat er al een toevoeging in de toekomst, dan loopt de prognose door tot na die toevoeging (hoogstens een jaar) */
+  const ahead=Math.max(st.ahead,0)*DAY, last=ents.length?Math.max(now,ents[ents.length-1].t):now;
+  const end=Math.max(now+ahead,Math.min(last+ahead,now+366*DAY))+H;
+  /* vanaf de eerste aangevinkte toevoeging lopen blauw en oranje uit elkaar */
+  const first=ents.find(e=>e.daily), any=!!first, from=any?first.t:Infinity;
+  const reps=repeats(ents,end,st.rep_last), all=[...ents,...reps].sort(byT);
+  const step=10*60e3, set=new Set([now]), D=st.dur*H;
+  for(let t=Math.floor(start/step)*step;t<=end;t+=step)set.add(t);
+  for(const e of all)for(let i=0;i<=6;i++)set.add(e.t+D*i/6);
+  const ts=[...set].filter(t=>t<=end).sort((a,b)=>a-b), tsR=ts.filter(t=>t>=from);
+  const zip=(x,y)=>x.map((t,i)=>[t,y[i]]), niv=zip(ts,sweep(ts,ents,st).L);
+  const showRep=any&&st.line_rep, showAvg=st.line_avg, showAvgRep=any&&st.line_avg_rep;
+  /* vóór de eerste aangevinkte toevoeging zijn beide gemiddelden gelijk: dan volstaat één lijn, als die van "zonder" er staat */
+  const tsG=showAvg?tsR:ts, rep=showRep?zip(tsR,sweep(tsR,all,st).L):[];
+  return {now,start,end,ents,all,any,from,showRep,showAvg,showAvgRep,rep,
+    overview:showRep?niv.filter(p=>p[0]<from).concat(rep):niv,
+    past:niv.filter(p=>p[0]<=now), fut:niv.filter(p=>p[0]>=now),
+    avg:showAvg?zip(ts,average(ts,ents,st)):[],
+    avgrep:showAvgRep?zip(tsG,average(tsG,all,st)):[],
+    pts:ents.map(e=>({value:[e.t,0],a:e.a,daily:e.daily}))};
+}
+
+/* Kleur = zonder (blauw) of met herhaling (amber). Vorm = niveau (dik; gestreept = prognose of met herhaling) of gemiddelde (dun, gestippeld). */
+const STYLE={niv:['--pr',2.2,'solid'],prog:['--pr',2,[7,5]],rep:['--rp',2,[7,5]],avg:['--pr',1.8,[1.5,3.5]],avgrep:['--rp',1.8,[1.5,3.5]]};
+const stroke=k=>{const[c,w,d]=STYLE[k];return {color:css(c),width:w,type:d,cap:'butt'}};
+const keyLine=k=>{const[c,w,d]=STYLE[k];return `<line x1="0" y1="4" x2="26" y2="4" style="stroke:var(${c})" stroke-width="${w}"${d==='solid'?'':` stroke-dasharray="${d.join(' ')}"`}/>`};
+
+/* De tooltip rekent zelf op tijdstip t: de lijnen zijn voor het tekenen uitgedund en hebben niet overal hetzelfde punt. */
+function tip(ps){
+  const t=(ps.find(x=>x.seriesType==='line')||ps[0]).value[0], st=S.settings, later=t>G.now, rep=t>G.from;
+  const row=(k,n,v)=>`<svg class="tk">${keyLine(k)}</svg>${n}: <b>${pct(v)}</b><br>`;
+  let s=`${fD(t)} ${fT(t)}<br>`+row(later?'prog':'niv',later?'Prognose zonder herhaling':'Niveau',level(t));
+  if(rep&&G.showRep)s+=row('rep','Niveau met herhaling',sweep([t],G.all,st).L[0]);
+  if(G.showAvg)s+=row('avg',rep?'24-uursgemiddelde zonder herhaling':'24-uursgemiddelde',average([t],G.ents,st)[0]);
+  if(G.showAvgRep&&(rep||!G.showAvg))s+=row('avgrep','24-uursgemiddelde met herhaling',average([t],G.all,st)[0]);
+  for(const x of ps)if(x.seriesName==='Toevoeging')s+=`Toevoeging: <b>${fN(x.data.a)}</b>${x.data.daily?' (dagelijks herhaald)':''}<br>`;
+  return s;
+}
+
+function render(){
+  const vw=chart?view():null;
+  const d=G=build();
+  $('#kNow').textContent=pct(level(d.now));
+  $('#k24').textContent=pct(level(d.now+DAY));
+  const last=lastEntry();
+  $('#kLast').textContent=last?`${fN(last.a)} · ${fD(last.t)} ${fT(last.t)}`:'geen';
+  renderTable();
+  $('#repHint').hidden=d.any||!S.entries.length;
+  for(const id of ['lR','lG','lL'])$('#'+id).closest('.key').classList.toggle('off',!d.any);
+  if(!chart)return;
+  const pr=css('--pr'),rp=css('--rp'),cm=css('--cm'),ink=css('--ink'),mute=css('--mute'),line=css('--line');
+  chart.setOption({
+    textStyle:{fontFamily:'Literata, Georgia, serif',color:ink},
+    grid:{left:56,right:20,top:24,bottom:86},
+    tooltip:{trigger:'axis',axisPointer:{type:'line'},backgroundColor:css('--bg'),borderColor:line,textStyle:{color:ink},
+      formatter:tip},
+    xAxis:{type:'time',axisLine:{lineStyle:{color:mute}},axisLabel:{color:mute,hideOverlap:true},splitLine:{show:false}},
+    yAxis:{type:'value',min:0,axisLabel:{color:mute,formatter:v=>v+'%'},splitLine:{lineStyle:{color:line}}},
+    dataZoom:[{type:'inside',xAxisIndex:0,filterMode:'none'},
+      {type:'slider',xAxisIndex:0,filterMode:'none',height:34,bottom:20,borderColor:line,fillerColor:pr.replace('rgb(','rgba(').replace(')',',.15)'),
+       dataBackground:{lineStyle:{color:pr},areaStyle:{color:pr,opacity:.15}},handleStyle:{color:pr,borderColor:pr},
+       moveHandleStyle:{color:pr},textStyle:{color:mute},labelFormatter:v=>`${fD(v)}\n${fT(v)}`}],
+    series:[
+      /* onzichtbaar: het mini-grafiekje in de schuifbalk neemt de eerste reeks en spreidt die over de
+         hele periode, dus die reeks moet ook de hele periode bevatten */
+      {name:'Overzicht',type:'line',data:d.overview,symbol:'none',silent:true,lineStyle:{opacity:0},emphasis:{disabled:true},sampling:'lttb'},
+      {name:'Niveau',type:'line',data:d.past,showSymbol:false,sampling:'lttb',lineStyle:stroke('niv'),itemStyle:{color:pr},areaStyle:{color:pr,opacity:.08},
+       markLine:{symbol:'none',silent:true,label:{formatter:'nu',color:mute},lineStyle:{color:mute,type:'dotted'},data:[{xAxis:d.now}]}},
+      {name:'Prognose',type:'line',data:d.fut,showSymbol:false,sampling:'lttb',lineStyle:stroke('prog'),itemStyle:{color:pr}},
+      {name:'Niveau met herhaling',type:'line',data:d.rep,showSymbol:false,sampling:'lttb',lineStyle:stroke('rep'),itemStyle:{color:rp}},
+      {name:'Gemiddelde',type:'line',data:d.avg,showSymbol:false,sampling:'lttb',lineStyle:stroke('avg'),itemStyle:{color:pr},z:3},
+      {name:'Gemiddelde met herhaling',type:'line',data:d.avgrep,showSymbol:false,sampling:'lttb',lineStyle:stroke('avgrep'),itemStyle:{color:rp},z:3},
+      {name:'Toevoeging',type:'scatter',data:d.pts,symbol:'triangle',symbolSize:11,itemStyle:{color:cm},z:5}
+    ]
+  });
+  if(vw&&vw[1]>vw[0])zoomTo(vw[0],vw[1]);
+  syncRange();
+}
+
+function view(){
+  try{const ax=chart.getModel().getComponent('xAxis',0).axis.scale.getExtent();return ax}catch(e){return null}
+}
+function zoomTo(a,b){if(chart&&b>a)chart.dispatchAction({type:'dataZoom',startValue:a,endValue:b})}
+function syncRange(){const v=view();if(!v)return;$('#from').value=toLocalInput(v[0]);$('#to').value=toLocalInput(v[1])}
+function period(days){
+  document.querySelectorAll('[data-p]').forEach(b=>b.classList.toggle('on',+b.dataset.p===days));
+  const now=Date.now();
+  if(!days){zoomTo(G.start,G.end);return}
+  zoomTo(now-days*DAY,now+days*DAY/6);
+}
+
+function renderTable(){
+  const tb=$('#tb'), ents=[...S.entries].sort((a,b)=>b.t-a.t), Dms=S.settings.dur*H;
+  $('#empty').hidden=ents.length>0;
+  tb.innerHTML=ents.map(e=>`<tr data-id="${e.id}" class="${e.id===editId?'ed':''}"><td class="num" data-l="Datum">${fD(e.t)}</td><td class="num" data-l="Tijd">${fT(e.t)}</td><td class="r num" data-l="Hoeveelheid">${fN(e.a)}</td><td class="r num" data-l="Niveau na opname">${pct(level(e.t+Dms))}</td><td class="c" data-l="Dagelijks"><input type="checkbox" data-rep="${e.id}"${e.daily?' checked':''} aria-label="Dagelijks herhalen in de oranje lijnen: ${fN(e.a)} om ${fT(e.t)}, vanaf ${fD(e.t)}"></td><td data-l=""><div class="btns" style="justify-content:flex-end"><button data-ed="${e.id}">Wijzig</button><button data-del="${e.id}">Verwijder</button></div></td></tr>`).join('');
+}
+
+/* De hoeveelheid in het formulier is die van de laatste toevoeging (dezelfde als bovenaan de pagina).
+   Ze verandert alleen als er een nieuwe laatste toevoeging is, ook als die ergens anders
+   geregistreerd werd, en nooit terwijl je zelf iets ingevuld hebt of een toevoeging wijzigt. */
+let amtFrom='', amtTyped=false;
+const lastEntry=()=>{const now=Date.now();return S.entries.reduce((m,e)=>e.t<=now&&(!m||e.t>m.t)?e:m,null)};
+function fillAmount(){
+  if(editId||amtTyped)return;
+  const l=lastEntry(), from=l?l.id+':'+l.a:'';
+  if(from!==amtFrom){amtFrom=from;$('#fA').value=l?l.a:1}
+}
+$('#fA').addEventListener('input',()=>amtTyped=true);
+
+function resetForm(){if(editId){editId=null;amtFrom=null}amtTyped=false;fillAmount();$('#fTitle').textContent='Toevoeging registreren';$('#fBtn').textContent='Toevoegen';$('#fCancel').hidden=true;$('#fT').value=toLocalInput(Date.now());$('#fR').checked=false}
+function toast(msg,undo,err){$('#tMsg').textContent=msg;$('#tUndo').hidden=!undo;$('#toast').classList.toggle('err',!!err);$('#toast').hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>$('#toast').hidden=true,err?10000:6000)}
+
+$('#form').addEventListener('submit',async ev=>{
+  ev.preventDefault();
+  const t=fromLocalInput($('#fT').value), a=Number(String($('#fA').value).replace(',','.')), daily=$('#fR').checked;
+  if(!isFinite(t)||!isFinite(a)||a<0)return;
+  const btn=$('#fBtn');btn.disabled=true;
+  try{
+    if(editId){await send('PUT','entries/'+encodeURIComponent(editId),{t,a,daily});toast('Toevoeging gewijzigd')}
+    else{await send('POST','entries',{t,a,daily});toast(`${fN(a)} toegevoegd op ${fD(t)} ${fT(t)}`+(daily?', dagelijks herhaald in de oranje lijnen':''))}
+    resetForm();renderTable();
+  }catch(e){fail(editId?'Wijzigen mislukt':'Toevoegen mislukt',e)}  /* het formulier blijft ingevuld: opnieuw proberen kan */
+  finally{btn.disabled=false}
+});
+$('#fNow').addEventListener('click',()=>$('#fT').value=toLocalInput(Date.now()));
+$('#fCancel').addEventListener('click',()=>{resetForm();renderTable()});
+$('#tb').addEventListener('click',async ev=>{
+  const ed=ev.target.closest('[data-ed]'), del=ev.target.closest('[data-del]');
+  if(ed){const e=S.entries.find(x=>x.id===ed.dataset.ed);if(!e)return;editId=e.id;$('#fT').value=toLocalInput(e.t);$('#fA').value=e.a;$('#fR').checked=e.daily;
+    $('#fTitle').textContent='Toevoeging wijzigen';$('#fBtn').textContent='Opslaan';$('#fCancel').hidden=false;renderTable();$('#fT').focus()}
+  if(del){const e=S.entries.find(x=>x.id===del.dataset.del);if(!e)return;del.disabled=true;
+    try{await send('DELETE','entries/'+encodeURIComponent(e.id));lastDel=e;if(editId===e.id)resetForm();renderTable();
+      toast(`Toevoeging van ${fD(e.t)} ${fT(e.t)} verwijderd`,true)}
+    catch(err){del.disabled=false;fail('Verwijderen mislukt',err)}}
+});
+$('#tb').addEventListener('change',async ev=>{
+  const c=ev.target.closest('[data-rep]'), e=c&&S.entries.find(x=>x.id===c.dataset.rep);if(!e)return;
+  const daily=c.checked;c.disabled=true;
+  try{
+    await send('PUT','entries/'+encodeURIComponent(e.id),{t:e.t,a:e.a,daily});
+    if(editId===e.id)$('#fR').checked=daily;
+    const next=S.settings.rep_last&&S.entries.filter(x=>x.daily&&x.t>e.t).sort((a,b)=>a.t-b.t)[0];
+    toast(daily?`${fN(e.a)} van ${fD(e.t)} wordt in de oranje lijnen elke dag om ${fT(e.t)} herhaald`+(next?`, tot ${fD(next.t)} ${fT(next.t)}`:''):`${fN(e.a)} om ${fT(e.t)} wordt niet meer herhaald`);
+    $(`[data-rep="${e.id}"]`)?.focus({preventScroll:true});  /* de tabel is opnieuw getekend: het toetsenbord blijft waar het was */
+  }catch(err){renderTable();fail('Herhaling niet bewaard',err)}
+});
+$('#tUndo').addEventListener('click',async()=>{
+  $('#toast').hidden=true;
+  if(!lastDel)return;const e=lastDel;lastDel=null;
+  try{await send('POST','entries',{t:e.t,a:e.a,daily:e.daily});toast('Verwijderen ongedaan gemaakt')}
+  catch(err){lastDel=e;fail('Ongedaan maken mislukt',err)}
+});
+
+const sets={sH:'half',sD:'dur',sU:'unit',sF:'ahead'};
+/* een veld waarin je net aan het typen bent, wordt niet overschreven */
+function fillSettings(){for(const[id,k]of Object.entries(sets)){const el=$('#'+id);if(el!==document.activeElement)el.value=S.settings[k]}
+  for(const[id,k]of Object.entries(TOGGLES))$('#'+id).checked=S.settings[k]}
+/* de schakelaars boven de grafiek worden bij de instellingen bewaard, dus de volgende keer staan ze nog zo */
+for(const[id,k]of Object.entries(TOGGLES))$('#'+id).addEventListener('change',async e=>{
+  const el=e.target;
+  try{await send('PUT','settings',{[k]:el.checked})}
+  catch(err){el.checked=S.settings[k];fail('Keuze niet bewaard',err)}
+});
+document.querySelectorAll('svg[data-k]').forEach(el=>el.innerHTML=keyLine(el.dataset.k));
+for(const[id,k]of Object.entries(sets))$('#'+id).addEventListener('change',async e=>{
+  const v=Number(String(e.target.value).replace(',','.'));
+  const ok=k==='dur'||k==='ahead'?v>=0:v>0;
+  if(!isFinite(v)||!ok){e.target.value=S.settings[k];return}
+  try{await send('PUT','settings',{[k]:v})}
+  catch(err){e.target.value=S.settings[k];fail('Instelling niet bewaard',err)}
+});
+
+$('#imp').addEventListener('click',async()=>{
+  const re=/(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})[ T]+(\d{1,2})[:.](\d{2})\s*[;,\t ]\s*([\d.,]+)(?:\s*;\s*(dagelijks)\b)?/i;
+  const list=[];let bad=0;
+  for(const ln of $('#io').value.split(/\r?\n/)){if(!ln.trim())continue;const m=re.exec(ln);
+    if(!m){bad++;continue}const t=new Date(+m[3],m[2]-1,+m[1],+m[4],+m[5]).getTime(),a=Number(m[6].replace(',','.'));
+    if(!isFinite(t)||!isFinite(a)){bad++;continue}
+    list.push({t,a,daily:!!m[7]})}
+  if(!list.length){$('#ioMsg').textContent=bad?`Geen enkele regel herkend (${bad}).`:'Er staat niets in het tekstvak.';return}
+  /* de hele lijst gaat in één keer; regels die er al exact zo in staan, worden overgeslagen */
+  try{
+    const v=await send('POST','entries',list), dup=list.length-v.added;
+    $('#ioMsg').textContent=`${v.added} toevoeging(en) geïmporteerd`+(dup?`, ${dup} stond(en) er al in`:'')+(bad?`, ${bad} regel(s) niet herkend`:'')+'.';
+  }catch(e){$('#ioMsg').textContent='Importeren mislukt: '+e.message+'. Er is niets bewaard.';fail('Importeren mislukt',e)}
+});
+$('#exp').addEventListener('click',async()=>{
+  const txt=[...S.entries].sort((a,b)=>a.t-b.t).map(e=>{const d=new Date(e.t);return `${pad(d.getDate())}/${pad(d.getMonth()+1)}/${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())};${fN(e.a)}${e.daily?';dagelijks':''}`}).join('\n');
+  const io=$('#io');io.value=txt;
+  /* het klembord-API werkt alleen via https; over gewoon http valt het terug op selecteren + kopiëren */
+  let copied=false;
+  if(navigator.clipboard&&window.isSecureContext){try{await navigator.clipboard.writeText(txt);copied=true}catch(e){}}
+  if(!copied){io.focus();io.select();try{copied=document.execCommand('copy')}catch(e){}}
+  $('#ioMsg').textContent=copied?'Gekopieerd naar het klembord.':'De tekst staat geselecteerd in het tekstvak; kopieer hem zelf.';
+});
+
+document.querySelectorAll('[data-p]').forEach(b=>b.addEventListener('click',()=>period(+b.dataset.p)));
+for(const id of ['from','to'])$('#'+id).addEventListener('change',()=>{
+  document.querySelectorAll('[data-p]').forEach(b=>b.classList.remove('on'));
+  zoomTo(fromLocalInput($('#from').value),fromLocalInput($('#to').value))});
+
+/* ---- back-up, terugzetten en wissen ---- */
+$('#bSave').addEventListener('click',()=>{
+  let db;try{db=load()}catch(e){fail('Back-up mislukt',e);return}
+  const d=new Date(), a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([JSON.stringify({app:KEY,versie:1,bewaard:d.toISOString(),...db},null,1)],{type:'application/json'}));
+  a.download=`halfwaardetijd-${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}.json`;
+  document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),30e3);
+});
+$('#bLoad').addEventListener('click',()=>$('#bFile').click());
+$('#bFile').addEventListener('change',async ev=>{
+  const f=ev.target.files[0];ev.target.value='';if(!f)return;
+  let db;
+  try{const v=JSON.parse(await f.text());if(v.app!==KEY)throw 0;db=checkAll(v)}
+  catch(e){toast('Dit bestand is geen geldige back-up van deze pagina. Er is niets gewijzigd.',false,true);return}
+  if(S.entries.length&&!confirm(`De back-up bevat ${db.entries.length} toevoeging(en) en vervangt de ${S.entries.length} die hier nu staan. Doorgaan?`))return;
+  try{save(db);resetForm();await refresh();toast(`Back-up teruggezet: ${db.entries.length} toevoeging(en)`)}catch(e){fail('Terugzetten mislukt',e)}
+});
+$('#bWipe').addEventListener('click',async()=>{
+  if(!confirm('Alle toevoegingen en instellingen in deze browser wissen? Dit kan niet ongedaan gemaakt worden.'))return;
+  try{localStorage.removeItem(KEY)}catch(e){}
+  lastDel=null;resetForm();await refresh();toast('Alles is gewist');
+});
+/* dezelfde pagina in een ander tabblad: meteen gelijk lopen */
+window.addEventListener('storage',e=>{if(e.key===KEY||e.key===null)refresh()});
+/* start */
+fillSettings();resetForm();
+if(window.echarts){
+  chart=echarts.init($('#chart'),null,{renderer:'canvas'});
+  chart.on('datazoom',()=>{syncRange();document.querySelectorAll('[data-p]').forEach(b=>{if(!b.matches(':focus'))b.classList.remove('on')})});
+  new ResizeObserver(()=>chart.resize()).observe($('#chart'));
+  new MutationObserver(()=>render()).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>render());
+}
+render();period(7);
+refresh();
+/* elke minuut: gegevens opnieuw ophalen (ook wat elders veranderde) en de "nu"-lijn opschuiven */
+setInterval(refresh,60e3);
+/* terug naar dit tabblad of deze app: meteen bijwerken */
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')refresh()});
+}
+</script>
+</body>
+</html>
