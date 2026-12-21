@@ -1,6 +1,6 @@
 # Wijzigingen
 
-De versienummers zijn `jaar.maand.volgnummer`, zoals bij ESPHome en Home Assistant. `2026.12.0` is de eerste uitgave van december 2026; `2026.12.1` zou een verbetering daarop zijn.
+De versienummers volgen [CalVer](https://calver.org/) (Calendar Versioning), in de vorm `jaar.maand.volgnummer`. `2026.12.0` is de eerste uitgave van december 2026; `2026.12.1` zou een verbetering daarop zijn.
 
 Je gegevens uit een vorige versie worden vanzelf overgenomen, ook uit een oudere back-up.
 
