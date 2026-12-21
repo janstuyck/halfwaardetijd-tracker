@@ -6,7 +6,7 @@ De tracker toont een niveau in functie van de tijd. Elke toevoeging doet het niv
 
 - [Snel beginnen](#snel-beginnen)
 - [De grafiek](#de-grafiek)
-- [Dagelijks herhalen](#dagelijks-herhalen)
+- [Herhalen](#herhalen)
 - [Instellingen](#instellingen)
 - [Je gegevens bewaren](#je-gegevens-bewaren)
 - [Voorbeelden](#voorbeelden)
@@ -27,22 +27,36 @@ Vergissing? In het **logboek** kun je elke toevoeging wijzigen of verwijderen. E
 |---|---|
 | Blauw, vol | het niveau tot nu |
 | Blauw, gestreept | de prognose als er buiten het logboek niets meer bij komt |
-| Oranje, gestreept | het niveau als de aangevinkte toevoegingen dagelijks herhaald worden |
-| Blauw en oranje, gestippeld | het 24-uursgemiddelde: op elk tijdstip het gemiddelde niveau van de 24 uur ervoor |
+| Oranje, gestreept | het niveau als de aangevinkte toevoegingen herhaald worden |
+| Blauw en oranje, gestippeld | het gemiddelde niveau van de 24 uur ervoor, zonder en met herhaling |
+| Oranje, dun en vol | de waarde waar het gemiddelde met herhaling naartoe gaat (de asymptoot) |
+| Oranje, verticaal | het [evenwicht](#tot-het-evenwicht) |
 | Rode driehoekjes | de toevoegingen uit het logboek |
 
-De oranje lijn en de twee gemiddelden kun je boven de grafiek aan- en uitzetten.
+De oranje lijn en de twee gemiddelden kun je boven de grafiek aan- en uitzetten. Daar kies je ook hoeveel dagen de grafiek vooruitkijkt (**Prognose**).
+
+Bij een herhaling om de 2 of meer dagen gaan de gemiddelden over die hele periode in plaats van over 24 uur. Anders zouden ze mee op en neer gaan met elke toevoeging.
 
 - **Zoomen:** met het muiswiel, of met de handvatten van de balk onder de grafiek.
 - **Opschuiven:** sleep in de grafiek.
 - **Waarden aflezen:** beweeg over de grafiek, of tik erop.
 
-## Dagelijks herhalen
+## Herhalen
 
-Vink **Dagelijks** aan bij een toevoeging in het logboek, of meteen bij het registreren. De oranje lijnen tellen die toevoeging dan elke dag op hetzelfde uur nog eens bij, vanaf de dag erna. Er komt niets bij in het logboek zelf.
+Vink **Herhalen** aan bij een toevoeging in het logboek, of meteen bij het registreren. In het vak **Herhaling** kies je daarna om de hoeveel dagen, en op welke uren. De oranje lijnen tellen die toevoeging dan telkens nog eens bij. Er komt niets bij in het logboek zelf.
 
+- **Meer keren per dag:** voeg uren toe met **+ Tijdstip**. De hoeveelheid is telkens dezelfde.
+- **De toevoeging zelf neemt de plaats in van het dichtstbijzijnde uur.** Registreer je om 8.55 uur en herhaal je om 9 en 21 uur, dan volgt eerst 21 uur. Zo telt ze niet dubbel.
 - **De herhalingen komen boven op het logboek.** Registreer je op die dagen ook zelf een toevoeging, dan telt oranje er twee. Wil je een prognose vanaf je huidige niveau, vink dan alleen je recentste toevoeging aan.
 - **"Enkel de laatste herhaling telt"** laat een herhaling stoppen zodra een latere aangevinkte toevoeging begint. Voorbeeld: je herhaalt 0,5 elke dag om 9 uur, en vanaf de 15e 1 elke dag om 20 uur. Met de schakelaar aan komt er vanaf de 16e alleen nog 1 om 20 uur bij. Met de schakelaar uit lopen beide door.
+- **Een andere hoeveelheid 's ochtends dan 's avonds?** Vink twee toevoegingen aan, en laat "Enkel de laatste herhaling telt" uit.
+
+### Tot het evenwicht
+
+Bij een herhaling gaat het gemiddelde niveau op de lange duur naar een vaste waarde, de asymptoot. Er verdwijnt dan evenveel als er bij komt. Boven de grafiek lees je wanneer het gemiddelde daar binnen 5% van ligt, en hoelang dat duurt vanaf de start van de herhaling. Het percentage kun je zelf kiezen.
+
+- De knop **Evenwicht** toont de periode van de start van de herhaling tot dat tijdstip.
+- Met **Toon standaard tot het evenwicht** opent de grafiek zo. Haal je het vinkje weg, dan opent hij met de laatste week.
 
 ## Instellingen
 
@@ -51,7 +65,6 @@ Vink **Dagelijks** aan bij een toevoeging in het logboek, of meteen bij het regi
 | Halfwaardetijd (uur) | de halveringstijd: de tijd waarin het niveau halveert als er niets bij komt |
 | Opnameduur (uur) | hoelang het duurt voor een toevoeging er volledig bij is; ze komt er gelijkmatig bij. Vul 0 in als dat ogenblikkelijk gaat |
 | Hoeveelheid die 100% is | je referentie, bijvoorbeeld één standaardtoevoeging of een grenswaarde |
-| Prognose (dagen) | hoe ver de grafiek vooruitkijkt |
 
 De hoeveelheid heeft geen vaste eenheid: milligram, becquerel, graden, … Gebruik wel overal dezelfde.
 
@@ -77,7 +90,7 @@ Dat heeft ook gevolgen:
 Maak daarom geregeld een kopie:
 
 - **Back-up bewaren** geeft een bestand met alle toevoegingen en instellingen. Met **Back-up terugzetten** laad je het opnieuw, ook op een ander toestel. Dat vervangt wat daar staat.
-- **Exporteer en kopieer** geeft de toevoegingen als tekst, bijvoorbeeld voor een rekenblad. **Importeer regels** leest hetzelfde formaat: `dd/mm/jjjj uu:mm;hoeveelheid`, eventueel met `;dagelijks` erachter. Regels die er al staan, worden overgeslagen.
+- **Exporteer en kopieer** geeft de toevoegingen als tekst, bijvoorbeeld voor een rekenblad. **Importeer regels** leest hetzelfde formaat: `dd/mm/jjjj uu:mm;hoeveelheid`, bij een herhaling met `;dagelijks` of `;elke 3 dagen` erachter, en eventueel de uren: `;dagelijks om 08:00, 20:00`. Regels die er al staan, worden overgeslagen.
 
 ## Voorbeelden
 
@@ -99,7 +112,7 @@ Vul als opnameduur 0 in, tenzij de activiteit geleidelijk opgebouwd wordt.
 
 **Verval van een bron.** Technetium-99m, veel gebruikt in ziekenhuizen, heeft een halfwaardetijd van 6,01 uur. Van een bron van 500 MBq is na 24 uur nog 6,3% over, en na 48 uur nog 0,4%.
 
-**Opslag van afval.** Er komt elke dag 10 MBq jodium-131 bij (halfwaardetijd 8,02 dagen = 192,5 uur). Vink de toevoeging aan als dagelijks, zet de prognose op 60 dagen, en je ziet de voorraad oplopen tot ze rond 116 MBq blijft schommelen. Vanaf dan vervalt er per dag evenveel als er bij komt.
+**Opslag van afval.** Er komt elke dag 10 MBq jodium-131 bij (halfwaardetijd 8,02 dagen = 192,5 uur). Vink bij de toevoeging **Herhalen** aan, en je ziet de voorraad oplopen tot ze rond 116 MBq blijft schommelen. Na 35 dagen zit het gemiddelde daar binnen 5% van. Vanaf dan vervalt er per dag zo goed als evenveel als er bij komt.
 
 **Activering.** Bij het bestralen van een materiaal ontstaat er gelijkmatig activiteit, terwijl een deel al vervalt. De opnameduur is dan de bestralingstijd, en de hoeveelheid is wat er in totaal gemaakt wordt. Voor fluor-18 (halfwaardetijd 1,83 uur) en 2 uur bestralen is op het einde nog 70% aanwezig. De rest is intussen vervallen.
 
@@ -164,6 +177,14 @@ Het niveau is de som van alle bijdragen, gedeeld door de hoeveelheid die 100% is
 **Het 24-uursgemiddelde** is exact berekend. Wat er in 24 uur verdwijnt, is k × 24 × het gemiddelde niveau, en dat is ook wat er bij kwam min wat het niveau gestegen is:
 
 `gemiddelde = (toegevoegd in 24 uur − stijging in 24 uur) / (24 · k)`
+
+Voor een langere periode geldt hetzelfde, met het aantal uren van die periode in plaats van 24.
+
+**Het evenwicht.** Op de lange duur verdwijnt er evenveel als er bij komt, dus:
+
+`asymptoot = hoeveelheid × keren per dag / (24 · dagen tussen twee herhalingen · k)`
+
+Zijn alle losse toevoegingen opgenomen, dan halveert de afstand tot de asymptoot elke halfwaardetijd. Van 5% naar 2,5% duurt dus één halfwaardetijd langer.
 
 **Vuistregels**
 - Voeg je elke dag dezelfde hoeveelheid toe, dan schommelt het niveau uiteindelijk rond `hoeveelheid per dag × halfwaardetijd / 16,6`.

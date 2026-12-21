@@ -1,10 +1,10 @@
 # Halfwaardetijd tracker
 
-Een webpagina die bijhoudt hoe een niveau stijgt met elke toevoeging en daarna daalt met een halfwaardetijd (ook halveringstijd genoemd). Met grafiek, prognose, dagelijkse herhaling en 24-uursgemiddelde.
+Een webpagina die bijhoudt hoe een niveau stijgt met elke toevoeging en daarna daalt met een halfwaardetijd (ook halveringstijd genoemd). Met grafiek, prognose, herhaling (om de x dagen, op een of meer uren) en gemiddelde.
 
-**[Open de tracker](https://janstuyck.github.io/halfwaardetijd-tracker/)** · **[Handleiding en voorbeelden](README_nl.md)**
+**[Open de tracker](https://janstuyck.github.io/halfwaardetijd-tracker/)** · **[Handleiding en voorbeelden](README_nl.md)** · **[Wijzigingen](CHANGELOG.md)**
 
-![De tracker met vijf toevoegingen: het niveau in het blauw, met dagelijkse herhaling in het oranje](schermafbeelding.png)
+![De tracker: het niveau in het blauw, en in het oranje het verloop bij twee toevoegingen per dag, tot het evenwicht](schermafbeelding.png)
 
 - Werkt in de browser op computer, tablet en telefoon. Je hoeft niets te installeren en geen account te maken.
 - Wat je invult, blijft in je eigen browser.

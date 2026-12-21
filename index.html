@@ -16,8 +16,8 @@
 /* VOICE: rustig, klinisch, precies — een meetinstrument, geen speelgoed.
    IDEA: een laboratoriumplaat: één grote curve met het logboek ernaast.
    PICTURE: de niveaucurve zelf, zoombaar, met schuifbalk en prognose.
-   COLOUR and TYPE: wit, inkt #10131a, pruisisch blauw voor het niveau, oranje (amber) voor hetzelfde mét dagelijkse herhaling, karmijn voor toevoegingen; Literata.
-   LAYOUT: kerncijfers bovenaan, grafiek op volle breedte, invoer + logboek eronder in twee kolommen. */
+   COLOUR and TYPE: wit, inkt #10131a, pruisisch blauw voor het niveau, oranje (amber) voor hetzelfde mét herhaling, karmijn voor toevoegingen; Literata.
+   LAYOUT: kerncijfers bovenaan; grafiek op volle breedte, met de weergavekeuzes erboven en de legende eronder; dan links invoer en instellingen, rechts herhaling en logboek. */
 :root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1217);--ink:light-dark(#10131a,#e8eaf0);--mute:light-dark(#5b6170,#9aa1b2);--line:light-dark(#e3e6ec,#262b36);--pr:light-dark(#0b4f8a,#6fb0ee);--cm:light-dark(#c1121f,#ff6b74);--rp:light-dark(#b06f00,#e3a63a);--soft:light-dark(#f3f6fa,#161b24);--field:light-dark(#fff,#12161d)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
@@ -69,37 +69,45 @@ input[type=checkbox]{width:20px;height:20px;min-height:0;margin:0;padding:0;flex
 <style>
 .ctrl{display:flex;flex-wrap:wrap;gap:8px;align-items:end;margin-bottom:10px}
 .ctrl .rng{display:flex;gap:8px;flex-wrap:wrap;margin-left:auto}
-.ctrl .rng div{width:200px}
+.ctrl .rng div{width:200px}.ctrl .rng div.n{width:130px}
 .chart{position:relative;height:clamp(360px,55vh,560px);border:1px solid var(--line);border-radius:12px;background:var(--bg)}
 #chart{position:absolute;inset:0}
 .hint{font-size:13px;color:var(--mute);margin:8px 0 0}
-.lines{display:flex;flex-wrap:wrap;gap:0 22px;margin:0 0 8px;padding:0;border:0}
-.lines .key{display:inline-flex;align-items:center;gap:8px;min-height:36px;margin:0;font-size:14px;color:var(--ink)}
-.lines label.key{cursor:pointer}.lines .key.off{color:var(--mute)}.lines .key.off svg{opacity:.45}
-.lines svg,.tk{flex:none;width:26px;height:8px}.tk{vertical-align:middle;margin-right:6px}
-.chk{display:flex;align-items:center;gap:10px;min-height:32px;margin:0 0 12px;font-size:15px;color:var(--ink);cursor:pointer}
+.lines,.legend{display:flex;flex-wrap:wrap;gap:0 22px;margin:0 0 8px;padding:0;border:0;list-style:none;font-size:14px}
+.key{display:inline-flex;align-items:center;gap:8px;min-height:36px;margin:0;font-size:14px;color:var(--ink)}
+label.key{cursor:pointer}.key.off{color:var(--mute)}
+.legend{margin:8px 0 0}.legend .key{min-height:28px}
+.legend svg,.tk{flex:none;width:26px;height:8px}.legend svg.hi{height:14px}.tk{vertical-align:middle;margin-right:6px}
+.chk{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;min-height:32px;margin:0 0 12px;font-size:15px;color:var(--ink)}
+.chk label,label.chk{margin:0;font-size:15px;color:var(--ink);cursor:pointer}
+input.few{width:76px;min-height:36px;padding:4px 8px}
+.ev{border:1px solid var(--line);border-left:3px solid var(--rp);border-radius:8px;padding:8px 14px;margin:0 0 10px;background:var(--soft)}
+.ev .chk{margin:0;gap:0 28px}.ev .key{font-size:15px}.ev p{margin:4px 0 0;font-size:15px}
 @media(max-width:600px){.ctrl .rng{margin-left:0;width:100%}.ctrl .rng div{width:calc(50% - 4px)}}
 </style>
 <section class="band" style="padding-top:12px"><div class="wrap">
   <div class="ctrl">
-    <button data-p="1">Dag</button><button data-p="7">Week</button><button data-p="30">Maand</button><button data-p="0">Alles</button>
-    <div class="rng"><div><label for="from">Van</label><input type="datetime-local" id="from"></div><div><label for="to">Tot</label><input type="datetime-local" id="to"></div></div>
+    <button data-p="1">Dag</button><button data-p="7">Week</button><button data-p="30">Maand</button><button data-p="0">Alles</button><button data-p="ev" id="evB" hidden>Evenwicht</button>
+    <div class="rng"><div><label for="from">Van</label><input type="datetime-local" id="from"></div><div><label for="to">Tot</label><input type="datetime-local" id="to"></div><div class="n"><label for="sF">Prognose (dagen)</label><input type="number" id="sF" step="1" min="0"></div></div>
   </div>
-  <div class="lines" role="group" aria-label="Lijnen in de grafiek">
-    <span class="key"><svg data-k="niv"></svg>Niveau</span>
-    <span class="key"><svg data-k="prog"></svg>Prognose zonder herhaling</span>
-    <label class="key"><input type="checkbox" id="lR"><svg data-k="rep"></svg>Niveau met dagelijkse herhaling</label>
-    <label class="key"><input type="checkbox" id="lA"><svg data-k="avg"></svg>24-uursgemiddelde zonder herhaling</label>
-    <label class="key"><input type="checkbox" id="lG"><svg data-k="avgrep"></svg>24-uursgemiddelde met dagelijkse herhaling</label>
-    <label class="key"><input type="checkbox" id="lL">Enkel de laatste herhaling telt</label>
+  <div class="lines" role="group" aria-label="Welke lijnen de grafiek toont">
+    <span class="key">Toon ook:</span>
+    <label class="key"><input type="checkbox" id="lR">Niveau met herhaling</label>
+    <label class="key"><input type="checkbox" id="lA"><span><span class="avgn">24-uursgemiddelde</span> zonder herhaling</span></label>
+    <label class="key"><input type="checkbox" id="lG"><span><span class="avgn">24-uursgemiddelde</span> met herhaling</span></label>
+  </div>
+  <div class="ev" id="evRow" hidden>
+    <div class="chk"><label class="key"><input type="checkbox" id="evV">Toon standaard tot het evenwicht</label><span><span class="avgn">24-uursgemiddelde</span> binnen <input type="number" class="few" id="evP" step="any" min="0.1" max="50" aria-label="Evenwicht: hoogstens zoveel procent van de asymptoot"> % van de asymptoot</span></div>
+    <p id="evTxt"></p>
   </div>
   <div class="chart"><div id="chart"></div></div>
-  <p class="hint" id="repHint" hidden>Er wordt nog niets herhaald. Vink in het logboek bij een toevoeging "Dagelijks" aan, dan verschijnen de oranje lijnen.</p>
-  <p class="hint">Scrollen met het muiswiel zoomt in en uit, slepen in de grafiek schuift de tijd op, en met de balk onderaan kun je de periode uitrekken. "Zonder herhaling" toont het verloop met enkel de toevoegingen uit het logboek. "Met dagelijkse herhaling" (oranje) telt daar de aangevinkte toevoegingen elke dag op hetzelfde uur nog eens bij, vanaf de dag na die toevoeging, dus ook in het verleden. Met "Enkel de laatste herhaling telt" stopt een herhaling zodra een latere aangevinkte toevoeging begint. Het 24-uursgemiddelde is op elk tijdstip het gemiddelde niveau van de 24 uur ervoor.</p>
+  <ul class="legend" id="legend" aria-label="Legende"></ul>
+  <p class="hint">Scrollen met het muiswiel zoomt in en uit, slepen in de grafiek schuift de tijd op, en met de balk onderaan kun je de periode uitrekken. <span id="avgHint"></span></p>
 </div></section>
 
 <style>
 .grid{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:28px}
+.col{display:flex;flex-direction:column;gap:20px}
 .card{border:1px solid var(--line);border-radius:12px;padding:20px;background:var(--soft)}
 .row{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:10px;margin-bottom:12px}
 .btns{display:flex;gap:8px;flex-wrap:wrap}
@@ -108,43 +116,65 @@ table{width:100%;border-collapse:collapse}
 td,th{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left}
 th{font-size:13px;color:var(--mute);font-weight:400;position:sticky;top:0;background:var(--soft)}
 td.r,th.r{text-align:right}td.c,th.c{text-align:center}td.c input{display:inline-block;vertical-align:middle}
-td .btns button{min-height:36px;padding:0 10px;font-size:14px}
+td .rp{display:inline-flex;align-items:center;vertical-align:middle;gap:6px;margin:0;font-size:14px;color:var(--ink);cursor:pointer;white-space:nowrap}
+.reps{list-style:none;margin:0 0 12px;padding:0}
+.reps li{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;padding:10px 0;border-bottom:1px solid var(--line)}
+.reps .w{flex:1 1 200px}.reps .w small{display:block;font-size:13px;color:var(--mute)}
+.reps .n{display:flex;align-items:center;gap:8px}.reps .n span{min-width:3.4em}
+.reps li.old .w b{color:var(--mute)}
+.reps button{min-height:36px;padding:0 10px;font-size:14px}
+.reps .tms{flex:1 1 100%;display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.reps .tm{display:inline-flex}.reps .tm input{width:auto;min-width:104px;min-height:36px;padding:4px 8px}
+.reps .tm button{margin-left:-1px;border-radius:0 8px 8px 0}.reps .tm input:not(:only-child){border-radius:8px 0 0 8px}
+td .btns{flex-wrap:nowrap}td .btns button{min-height:36px;padding:0 10px;font-size:14px}
 @media(max-width:600px){.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:9em;text-align:start!important}.stack td::before{content:attr(data-l);float:inline-start;width:8.5em;margin-inline-start:-9em;color:var(--mute);font-size:13px}.stack td .btns{justify-content:flex-start!important}}
 tr.ed td{background:light-dark(#e8f0f8,#1a2533)}
 .empty{color:var(--mute);padding:18px 0}
-@media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}}
+/* op een smal scherm: eerst wat je vaak nodig hebt, en de instellingen en import achteraan */
+@media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr);gap:20px}.col{display:contents}.late{order:1}}
 @media(max-width:600px){table{font-size:14px}.row{grid-template-columns:minmax(0,1fr)}}
 </style>
 <section class="band" style="padding-top:0"><div class="wrap grid">
-  <div>
-    <div class="card" style="margin-bottom:20px">
+  <div class="col">
+    <div class="card">
       <h2 id="fTitle">Toevoeging registreren</h2>
       <form id="form">
         <div class="row">
           <div><label for="fT">Datum en tijdstip</label><input type="datetime-local" id="fT" required></div>
           <div><label for="fA">Hoeveelheid</label><input type="number" id="fA" step="any" min="0" value="1" required inputmode="decimal"></div>
         </div>
-        <label class="chk"><input type="checkbox" id="fR">Elke dag op dit uur herhalen in de oranje lijnen</label>
+        <div class="chk"><input type="checkbox" id="fR"><label for="fR">Herhalen, elke</label><input type="number" class="few" id="fE" step="1" min="1" max="366" value="1" required inputmode="numeric" aria-label="Om de hoeveel dagen herhalen"><span id="fEu">dag</span></div>
+        <p class="hint" id="fHint" style="margin:-4px 0 12px" hidden>Meer keren per dag, of op een ander uur? Dat stel je daarna in het vak Herhaling in.</p>
         <div class="btns"><button class="pri" type="submit" id="fBtn">Toevoegen</button><button type="button" id="fNow">Nu</button><button type="button" id="fCancel" hidden>Annuleren</button></div>
       </form>
     </div>
-    <div class="card" style="margin-bottom:20px">
+    <div class="card late">
       <h2>Instellingen</h2>
       <div class="row"><div><label for="sH">Halfwaardetijd (uur)</label><input type="number" id="sH" step="any" min="0.1"></div><div><label for="sD">Opnameduur (uur)</label><input type="number" id="sD" step="any" min="0"></div></div>
-      <div class="row"><div><label for="sU">Hoeveelheid die 100% is</label><input type="number" id="sU" step="any" min="0.0001"></div><div><label for="sF">Prognose (dagen)</label><input type="number" id="sF" step="1" min="0"></div></div>
+      <div class="row" style="margin-bottom:0"><div><label for="sU">Hoeveelheid die 100% is</label><input type="number" id="sU" step="any" min="0.0001"></div></div>
+      <p class="hint">Eigenschappen van wat je opvolgt. Normaal vul je ze één keer in.</p>
     </div>
-    <div class="card">
+    <div class="card late">
       <h2>Importeren / exporteren</h2>
-      <label for="io">Eén toevoeging per regel: dd/mm/jjjj uu:mm;hoeveelheid (eventueel met ;dagelijks erachter)</label>
+      <label for="io">Eén toevoeging per regel: dd/mm/jjjj uu:mm;hoeveelheid (eventueel met ;dagelijks of ;elke 3 dagen om 08:00, 20:00 erachter)</label>
       <textarea id="io" rows="5" placeholder="05/12/2026 08:00;1"></textarea>
       <div class="btns" style="margin-top:10px"><button type="button" id="imp">Importeer regels</button><button type="button" id="exp">Exporteer en kopieer</button><button type="button" id="bSave">Back-up bewaren</button><button type="button" id="bLoad">Back-up terugzetten</button><button type="button" id="bWipe">Alles wissen</button><input type="file" id="bFile" accept=".json,application/json" aria-label="Back-upbestand kiezen" hidden></div>
       <p class="hint" id="ioMsg"></p>
       <p class="hint">Je gegevens staan alleen in deze browser, op dit toestel. Wis je de browsergegevens, dan zijn ze weg, en Safari kan ze zelf wissen als je de pagina 7 dagen niet bezoekt. Bewaar daarom geregeld een back-up. Met dat bestand zet je ze ook over naar een ander toestel.</p>
     </div>
   </div>
-  <div class="card">
-    <h2>Logboek van toevoegingen</h2>
-    <div class="log"><table class="stack"><thead><tr><th>Datum</th><th>Tijd</th><th class="r">Hoeveelheid</th><th class="r">Niveau na opname</th><th class="c">Dagelijks</th><th></th></tr></thead><tbody id="tb"></tbody></table><div id="empty" class="empty" hidden>Nog geen toevoegingen. Registreer er een links.</div></div>
+  <div class="col">
+    <div class="card">
+      <h2>Herhaling</h2>
+      <ul class="reps" id="reps"></ul>
+      <p class="empty" id="repEmpty" style="padding-top:0">Er wordt nog niets herhaald. Vink "Herhalen" aan bij een toevoeging in het logboek, of meteen bij het registreren.</p>
+      <label class="chk" style="margin-bottom:0"><input type="checkbox" id="lL">Enkel de laatste herhaling telt</label>
+      <p class="hint">Een herhaalde toevoeging telt in de oranje lijnen telkens op de ingestelde uren nog eens mee, ook in het verleden en boven op het logboek. In het logboek zelf komt er niets bij. De toevoeging zelf neemt de plaats in van het dichtstbijzijnde uur; de herhaling gaat verder met het volgende. Met "Enkel de laatste herhaling telt" stopt een herhaling zodra een latere begint.</p>
+    </div>
+    <div class="card">
+      <h2>Logboek van toevoegingen</h2>
+      <div class="log"><table class="stack"><thead><tr><th>Datum</th><th>Tijd</th><th class="r">Hoeveelheid</th><th class="r">Niveau na opname</th><th>Herhalen</th><th></th></tr></thead><tbody id="tb"></tbody></table><div id="empty" class="empty" hidden>Nog geen toevoegingen. Registreer de eerste in het vak "Toevoeging registreren".</div></div>
+    </div>
   </div>
 </div></section>
 
@@ -155,11 +185,10 @@ tr.ed td{background:light-dark(#e8f0f8,#1a2533)}
 a.btn{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:var(--field);color:var(--ink);text-decoration:none}
 a.btn:hover{border-color:var(--pr)}
 button:disabled{opacity:.6;cursor:progress}
+.foot{padding-top:0;font-size:14px;color:var(--mute)}.foot a{color:var(--pr)}
 </style>
-<style>
-footer{font-size:14px;color:var(--mute)}footer a{color:var(--pr)}
-</style>
-<footer class="band" style="padding-top:0"><div class="wrap">Wat je invult, blijft in deze browser en wordt nergens naartoe gestuurd. <a href="https://github.com/janstuyck/halfwaardetijd-tracker/blob/main/README_nl.md">Handleiding en voorbeelden</a> · <a href="https://github.com/janstuyck/halfwaardetijd-tracker">Broncode</a> (MIT-licentie)</div></footer>
+<!-- Het versienummer staat enkel hier: jaar.maand.volgnummer (zie README.md, "Versienummers"). -->
+<footer class="band foot"><div class="wrap">Wat je invult, blijft in deze browser en wordt nergens naartoe gestuurd. <a href="https://github.com/janstuyck/halfwaardetijd-tracker/blob/main/README_nl.md">Handleiding en voorbeelden</a> · <a href="https://github.com/janstuyck/halfwaardetijd-tracker">Broncode</a> (MIT-licentie) · <a href="https://github.com/janstuyck/halfwaardetijd-tracker/blob/main/CHANGELOG.md">Versie 2026.12.0</a></div></footer>
 <div id="toast" hidden><span id="tMsg"></span><button id="tUndo">Ongedaan maken</button></div>
 
 <script src="vendor/echarts.min.js"></script>
@@ -167,10 +196,11 @@ footer{font-size:14px;color:var(--mute)}footer a{color:var(--pr)}
 {
 const $=s=>document.querySelector(s);
 const H=3600e3, DAY=864e5;
-const DEF={half:24,dur:1,unit:1,ahead:7}, ONOFF={line_rep:true,line_avg:true,line_avg_rep:true,rep_last:false};
-const TOGGLES={lR:'line_rep',lA:'line_avg',lG:'line_avg_rep',lL:'rep_last'};
+const DEF={half:24,dur:1,unit:1,ahead:7,asym_pct:5}, ONOFF={line_rep:true,line_avg:true,line_avg_rep:true,rep_last:false,asym_view:true};
+const TOGGLES={lR:'line_rep',lA:'line_avg',lG:'line_avg_rep',lL:'rep_last',evV:'asym_view'};
 let S={entries:[],settings:{...DEF,...ONOFF}};
 let G=null; /* wat de grafiek nu toont: {ents, all, now, any, ...}, zie build() */
+let mode=7, opened=false; /* mode: de gekozen periode (dagen, 0 = alles, 'ev' = tot het evenwicht, null = zelf gekozen) */
 let editId=null, chart=null, lastDel=null, toastT=null, lastOk=0;
 
 const pad=n=>String(n).padStart(2,'0');
@@ -180,13 +210,21 @@ const fD=t=>new Date(t).toLocaleDateString('nl-BE',{weekday:'short',day:'2-digit
 const fT=t=>new Date(t).toLocaleTimeString('nl-BE',{hour:'2-digit',minute:'2-digit'});
 const pct=v=>(v>=10?v.toFixed(1):v.toFixed(2)).replace('.',',')+'%';
 const fN=v=>String(+v.toFixed(4)).replace('.',',');
+const days=n=>n===1?'dag':'dagen', everyTxt=n=>n===1?'elke dag':`elke ${n} dagen`;
+const clock=t=>{const d=new Date(t);return pad(d.getHours())+':'+pad(d.getMinutes())}, isClock=x=>/^([01]\d|2[0-3]):[0-5]\d$/.test(x);
+/* de uren waarop een toevoeging herhaald wordt: ingesteld, of anders haar eigen uur */
+const timesOf=e=>e.times.length?e.times:[clock(e.t)];
+const repTxt=e=>e.times.length<2?everyTxt(e.every):e.every===1?`${e.times.length}× per dag`:`${everyTxt(e.every)}, ${e.times.length}×`;
+const andTxt=l=>l.length<2?l.join(''):l.slice(0,-1).join(', ')+' en '+l[l.length-1];
+const avgName=n=>n===1?'24-uursgemiddelde':`gemiddelde over ${n} dagen`, cap=x=>x[0].toUpperCase()+x.slice(1);
+const span=ms=>{const h=Math.round(ms/H),d=Math.floor(h/24),u=h%24;return [d?`${d} ${days(d)}`:'',u||!d?`${u} uur`:''].filter(Boolean).join(' en ')};
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 
 function clean(v){
   const st=Object.assign({...DEF},v&&v.settings||{});
   for(const k in DEF){st[k]=Number(st[k]);if(!isFinite(st[k]))st[k]=DEF[k]}
   for(const k in ONOFF)if(typeof st[k]!=='boolean')st[k]=ONOFF[k];
-  const en=(v&&Array.isArray(v.entries)?v.entries:[]).map(e=>({id:String(e.id||uid()).replace(/[^a-z0-9]/gi,'').slice(0,24)||uid(),t:Number(e.t),a:Number(e.a),daily:!!e.daily})).filter(e=>isFinite(e.t)&&isFinite(e.a));
+  const en=(v&&Array.isArray(v.entries)?v.entries:[]).map(e=>({id:String(e.id||uid()).replace(/[^a-z0-9]/gi,'').slice(0,24)||uid(),t:Number(e.t),a:Number(e.a),every:Math.max(0,Math.round(Number(e.every)))||0,times:(Array.isArray(e.times)?e.times:[]).filter(isClock)})).filter(e=>isFinite(e.t)&&isFinite(e.a));
   return {entries:en,settings:st};
 }
 
@@ -220,30 +258,97 @@ function sweep(ts,ents,st){
   return {L,A};
 }
 
-/* Het gemiddelde niveau over de 24 uur vóór elk tijdstip, exact (geen steekproef).
+/* Het gemiddelde niveau over de laatste n dagen vóór elk tijdstip, exact (geen steekproef).
    Per uur verdwijnt K × niveau. Over 24 uur verdwijnt er dus K × 24 × gemiddelde, en dat is
    ook: wat er in die 24 uur bij kwam, min wat het niveau intussen gestegen is. */
-function average(ts,ents,st){
-  const K=Math.LN2/Math.max(st.half,0.01), n=sweep(ts,ents,st), v=sweep(ts.map(t=>t-DAY),ents,st);
-  return ts.map((_,i)=>Math.max(0,((n.A[i]-v.A[i])-(n.L[i]-v.L[i]))/(K*24)));
+function average(ts,ents,st,n=1){
+  const K=Math.LN2/Math.max(st.half,0.01), b=sweep(ts,ents,st), a=sweep(ts.map(t=>t-n*DAY),ents,st);
+  return ts.map((_,i)=>Math.max(0,((b.A[i]-a.A[i])-(b.L[i]-a.L[i]))/(K*24*n)));
 }
 
-/* De dagelijkse herhalingen van de aangevinkte toevoegingen, telkens vanaf de dag erna tot end, dus
-   ook in het verleden. Elke dag op hetzelfde uur van de klok, ook als tussendoor het zomer- of
-   winteruur ingaat. Ze komen boven op alles wat in het logboek staat.
+/* Over hoeveel dagen de gemiddelden gaan: één volledige herhaling, en minstens 24 uur. Zo zit er in elk
+   venster evenveel en gaat de lijn niet mee op en neer. Meer keren per dag blijft 24 uur: het patroon
+   herhaalt zich dan nog altijd elke dag. Lopen er herhalingen met een verschillend aantal dagen naast
+   elkaar, dan is het hun kleinste gemene veelvoud (2 en 3 dagen: 6). Wordt dat meer dan een maand, dan
+   volstaat de langste herhaling, en blijft er een kleine schommeling over. */
+function cycle(ents,onlyLast){
+  const ticked=ents.filter(e=>e.every>0), run=onlyLast?ticked.slice(-1):ticked;
+  const gcd=(a,b)=>b?gcd(b,a%b):a, longest=Math.max(1,...run.map(e=>e.every));
+  const all=run.reduce((m,e)=>m*e.every/gcd(m,e.every),1);
+  return all<=Math.max(31,longest)?all:longest;
+}
+
+/* Het schema van een herhaalde toevoeging. day(n) geeft de tijdstippen op de n-de dag erna: de ingestelde
+   uren (times), of anders het uur van de toevoeging zelf. Altijd op het uur van de klok, ook als tussendoor
+   het zomer- of winteruur ingaat. near is het tijdstip van het schema dat het dichtst bij de toevoeging
+   ligt: daarvan neemt zij de plaats in, en de herhaling gaat verder met het volgende. Zo telt "genomen om
+   8u55, herhalen om 9u" die eerste keer niet dubbel. */
+function slots(e){
+  const d=new Date(e.t), own=[d.getHours(),d.getMinutes(),d.getSeconds()];
+  const list=e.times&&e.times.length?e.times.map(x=>[+x.slice(0,2),+x.slice(3,5),0]):[own];
+  const day=n=>list.map(x=>new Date(d.getFullYear(),d.getMonth(),d.getDate()+n,...x).getTime());
+  const near=[-e.every,0,e.every].flatMap(day).reduce((b,t)=>Math.abs(t-e.t)<Math.abs(b-e.t)?t:b);
+  return {day,near};
+}
+
+/* De herhalingen van de aangevinkte toevoegingen (every = om de hoeveel dagen, times = op welke uren) tot
+   end, dus ook in het verleden. Ze komen boven op alles wat in het logboek staat.
    onlyLast: een herhaling stopt zodra de volgende aangevinkte toevoeging begint, zodat op elk moment
    enkel de laatste doorloopt. ents staat op volgorde van tijd. */
 function repeats(ents,end,onlyLast){
-  const out=[], ticked=ents.filter(e=>e.daily);
+  const out=[], ticked=ents.filter(e=>e.every>0);
   for(const [i,e] of ticked.entries()){
-    const d=new Date(e.t), stop=onlyLast&&i+1<ticked.length?ticked[i+1].t:Infinity;
-    for(let n=1;;n++){
-      const t=new Date(d.getFullYear(),d.getMonth(),d.getDate()+n,d.getHours(),d.getMinutes(),d.getSeconds()).getTime();
-      if(t>end||t>=stop)break;
-      out.push({t,a:e.a});
+    const {day,near}=slots(e), stop=onlyLast&&i+1<ticked.length?ticked[i+1].t:Infinity;
+    for(let n=0,go=true;go;n+=e.every)for(const t of day(n)){
+      if(t>end||t>=stop){go=false;break}
+      if(t>near)out.push({t,a:e.a});
     }
   }
   return out;
+}
+
+/* Wanneer is het evenwicht bereikt? Dat is het tijdstip vanaf wanneer het gemiddelde met herhaling (over
+   cycle() dagen) voorgoed binnen near % van zijn asymptoot blijft.
+   - De asymptoot (mean): op de lange duur verdwijnt er per uur evenveel als er bij komt, dus
+     K × gemiddelde = wat er per herhaling bij komt / het aantal uren tussen twee herhalingen.
+   - De afwijking daarvan heeft twee oorzaken: alles wat echt geregistreerd is of door een vroegere
+     herhaling kwam (extra), en wat het schema tot en met de start al had moeten geven maar er niet was
+     (missing; het oudste deel is samengeteld in één toevoeging). Zodra beide volledig opgenomen zijn,
+     sterft de afwijking uit met de halfwaardetijd en volgt het tijdstip rechtstreeks uit een logaritme.
+     Ervoor wordt er stap voor stap gezocht.
+   - Blijft het gemiddelde toch wat schommelen (zie cycle()), dan is het de afwijking van het patroon waar
+     het naartoe gaat, in % van het gemiddelde van dat patroon.
+   De uurwissel telt hier niet mee; dat maakt hoogstens een klein verschil. ents staat op volgorde van tijd. */
+function steady(ents,st,near,onlyLast){
+  const ticked=ents.filter(e=>e.every>0), run=onlyLast?ticked.slice(-1):ticked;
+  if(!run.length)return null;
+  const K=Math.LN2/Math.max(st.half,0.01), start=run[run.length-1].t, byT=(a,b)=>a.t-b.t, win=cycle(ents,onlyLast);
+  const mean=run.reduce((s,e)=>s+e.a*slots(e).day(0).length/(e.every*24*K),0)/st.unit*100;
+  if(!(mean>0))return null;
+  const lag=st.dur*H+win*DAY+60e3, missing=[];   /* na lag is een toevoeging opgenomen en uit het venster */
+  for(const e of run){
+    const P=e.every*DAY, n=Math.ceil(lag/P), sl=slots(e), days=[-e.every,0,e.every].map(sl.day);
+    for(const i of days[0].keys()){
+      const last=Math.max(...days.map(d=>d[i]).filter(t=>t<=sl.near));   /* de laatste keer op dit uur vóór de herhaling */
+      for(let k=0;k<=n;k++)missing.push({t:last-k*P,a:e.a});
+      missing.push({t:last-(n+1)*P,a:e.a/(1-Math.exp(-K*e.every*24))});
+    }
+  }
+  const extra=[...ents,...(onlyLast?repeats(ents,start,true):[])].sort(byT);
+  missing.sort(byT);
+  const off=ts=>{const x=average(ts,extra,st,win), m=average(ts,missing,st,win);return ts.map((_,i)=>Math.abs(x[i]-m[i])/mean*100)};
+  const calm=Math.max(missing[missing.length-1].t,extra[extra.length-1].t)+lag, [left]=off([calm]);
+  let t=start;
+  if(left>near)t=calm+Math.log(left/near)/K*H;
+  else{
+    const ts=[], step=Math.max(10*60e3,(calm-start)/5000);
+    for(let x=start;x<calm;x+=step)ts.push(x);
+    ts.push(calm);
+    const v=off(ts);let i=ts.length-1;
+    while(i>=0&&v[i]<=near)i--;
+    if(i>=0){let a=ts[i], b=ts[i+1];while(b-a>30e3){const m=(a+b)/2;if(off([m])[0]>near)a=m;else b=m}t=b}
+  }
+  return {start,t,mean,every:Math.max(...run.map(e=>e.every)),flat:run.every(e=>win%e.every===0)};
 }
 
 function setStatus(s,err){const el=$('#status');el.textContent=s;el.classList.toggle('err',!!err)}
@@ -253,7 +358,7 @@ function setStatus(s,err){const el=$('#status');el.textContent=s;el.classList.to
    api() werkt net als een kleine server: een aanvraag erin, de volledige nieuwe toestand eruit. De rest
    van de pagina weet dus niet waar de gegevens staan. */
 const KEY='halfwaardetijd-tracker';   /* een eigen naam: alle pagina's op dezelfde github.io-site delen localStorage */
-const LIMITS={half:[1e-6,1e5],dur:[0,1000],unit:[1e-6,1e6],ahead:[0,366]};
+const LIMITS={half:[1e-6,1e5],dur:[0,1000],unit:[1e-6,1e6],ahead:[0,366],asym_pct:[0.1,50]};
 const TXT={ok:'Bewaard in deze browser · bijgewerkt om ', down:'Gegevens niet gelezen: '};
 const refused=msg=>Object.assign(new Error(msg),{reachable:true});
 const newId=()=>[...crypto.getRandomValues(new Uint8Array(8))].map(b=>b.toString(16).padStart(2,'0')).join('');
@@ -262,7 +367,12 @@ function checkEntry(e){
   const t=e&&e.t, a=e&&e.a;
   if(!Number.isInteger(t)||t<946684800000||t>=4102444800000)throw refused('het tijdstip moet tussen 2000 en 2100 liggen');
   if(typeof a!=='number'||!(a>=0&&a<=1e6))throw refused('de hoeveelheid moet tussen 0 en 1 000 000 liggen');
-  return {t,a,daily:!!e.daily};
+  /* om de hoeveel dagen herhalen; versie 1 van de pagina (en haar back-ups) kende enkel daily: ja of nee */
+  const every=e.every===undefined?(e.daily===true?1:0):e.every;
+  if(!Number.isInteger(every)||every<0||every>366)throw refused('een herhaling moet om de 1 tot 366 dagen zijn');
+  const times=e.times===undefined?[]:e.times;
+  if(!Array.isArray(times)||times.length>48||times.some(x=>typeof x!=='string'||!/^([01]\d|2[0-3]):[0-5]\d$/.test(x)))throw refused('dit zijn geen geldige tijdstippen');
+  return {t,a,every,times:[...new Set(times)].sort()};
 }
 function checkSettings(v){
   const out={};
@@ -295,7 +405,7 @@ async function api(method,path,body){
     const list=Array.isArray(body), seen=new Set(db.entries.map(e=>e.t+';'+e.a));added=0;
     for(const x of list?body:[body]){const e=checkEntry(x),k=e.t+';'+e.a;if(list&&seen.has(k))continue;seen.add(k);db.entries.push({id:newId(),...e});added++}
   }
-  else if(what==='entries'&&method==='PUT'){const i=at();db.entries[i]={id,...checkEntry({daily:db.entries[i].daily,...body})}}
+  else if(what==='entries'&&method==='PUT'){const i=at();db.entries[i]={id,...checkEntry({every:db.entries[i].every,times:db.entries[i].times,...body})}}
   else if(what==='entries'&&method==='DELETE')db.entries.splice(at(),1);
   else if(what==='settings'&&method==='PUT')Object.assign(db.settings,checkSettings(body));
   if(method!=='GET')save(db);
@@ -311,6 +421,7 @@ function show(v){
   S=clean(v);lastOk=Date.now();
   fillSettings();fillAmount();render();
   setStatus(TXT.ok+fT(lastOk));
+  if(!opened){opened=true;toSteady()}  /* enkel bij het openen: later verspringt de grafiek niet meer vanzelf */
 }
 function fail(what,e){
   const msg=`${what}: ${e.message}`;
@@ -332,16 +443,23 @@ function refresh(){
 const probe=document.createElement('i');probe.style.display='none';document.body.appendChild(probe);
 function css(n){probe.style.color=`var(${n})`;return getComputedStyle(probe).color}
 
+const EV_MAX=20*366*DAY; /* verder tekent de grafiek niet, ook als het evenwicht nog later komt */
 function build(){
   const now=Date.now(), st=S.settings, byT=(a,b)=>a.t-b.t, ents=[...S.entries].sort(byT);
   const start=Math.min(ents.length?ents[0].t-H:now, now-7*DAY);
   /* staat er al een toevoeging in de toekomst, dan loopt de prognose door tot na die toevoeging (hoogstens een jaar) */
   const ahead=Math.max(st.ahead,0)*DAY, last=ents.length?Math.max(now,ents[ents.length-1].t):now;
-  const end=Math.max(now+ahead,Math.min(last+ahead,now+366*DAY))+H;
+  let end=Math.max(now+ahead,Math.min(last+ahead,now+366*DAY))+H;
+  /* het evenwicht: van de start van de laatste herhaling tot het bereikt is, en minstens tot nu en twee herhalingen ver */
+  const ev=steady(ents,st,st.asym_pct,st.rep_last), showEv=!!ev&&(st.asym_view||mode==='ev');
+  if(ev){const to=Math.max(ev.t,now,ev.start+2*ev.every*DAY), len=to-ev.start;ev.from=ev.start-len*.04;ev.to=to+len*.08}
+  if(showEv)end=Math.max(end,Math.min(ev.to,now+EV_MAX));
   /* vanaf de eerste aangevinkte toevoeging lopen blauw en oranje uit elkaar */
-  const first=ents.find(e=>e.daily), any=!!first, from=any?first.t:Infinity;
+  const first=ents.find(e=>e.every), any=!!first, from=any?first.t:Infinity;
   const reps=repeats(ents,end,st.rep_last), all=[...ents,...reps].sort(byT);
-  const step=10*60e3, set=new Set([now]), D=st.dur*H;
+  /* om de 10 minuten een punt; bij een periode van meer dan een jaar minder dicht, zodat het vlot blijft */
+  const win=cycle(ents,st.rep_last);
+  const step=Math.max(10,Math.ceil((end-start)/60e3/60000))*60e3, set=new Set([now]), D=st.dur*H;
   for(let t=Math.floor(start/step)*step;t<=end;t+=step)set.add(t);
   for(const e of all)for(let i=0;i<=6;i++)set.add(e.t+D*i/6);
   const ts=[...set].filter(t=>t<=end).sort((a,b)=>a-b), tsR=ts.filter(t=>t>=from);
@@ -349,41 +467,62 @@ function build(){
   const showRep=any&&st.line_rep, showAvg=st.line_avg, showAvgRep=any&&st.line_avg_rep;
   /* vóór de eerste aangevinkte toevoeging zijn beide gemiddelden gelijk: dan volstaat één lijn, als die van "zonder" er staat */
   const tsG=showAvg?tsR:ts, rep=showRep?zip(tsR,sweep(tsR,all,st).L):[];
-  return {now,start,end,ents,all,any,from,showRep,showAvg,showAvgRep,rep,
+  return {now,start,end,ents,all,any,from,win,ev,showEv,showRep,showAvg,showAvgRep,rep,
     overview:showRep?niv.filter(p=>p[0]<from).concat(rep):niv,
     past:niv.filter(p=>p[0]<=now), fut:niv.filter(p=>p[0]>=now),
-    avg:showAvg?zip(ts,average(ts,ents,st)):[],
-    avgrep:showAvgRep?zip(tsG,average(tsG,all,st)):[],
-    pts:ents.map(e=>({value:[e.t,0],a:e.a,daily:e.daily}))};
+    avg:showAvg?zip(ts,average(ts,ents,st,win)):[],
+    avgrep:showAvgRep?zip(tsG,average(tsG,all,st,win)):[],
+    pts:ents.map(e=>({value:[e.t,0],a:e.a,rep:e.every?repTxt(e):''}))};
 }
 
 /* Kleur = zonder (blauw) of met herhaling (amber). Vorm = niveau (dik; gestreept = prognose of met herhaling) of gemiddelde (dun, gestippeld). */
-const STYLE={niv:['--pr',2.2,'solid'],prog:['--pr',2,[7,5]],rep:['--rp',2,[7,5]],avg:['--pr',1.8,[1.5,3.5]],avgrep:['--rp',1.8,[1.5,3.5]]};
+const STYLE={niv:['--pr',2.2,'solid'],prog:['--pr',2,[7,5]],rep:['--rp',2,[7,5]],avg:['--pr',1.8,[1.5,3.5]],avgrep:['--rp',1.8,[1.5,3.5]],asym:['--rp',1.2,'solid']};
 const stroke=k=>{const[c,w,d]=STYLE[k];return {color:css(c),width:w,type:d,cap:'butt'}};
 const keyLine=k=>{const[c,w,d]=STYLE[k];return `<line x1="0" y1="4" x2="26" y2="4" style="stroke:var(${c})" stroke-width="${w}"${d==='solid'?'':` stroke-dasharray="${d.join(' ')}"`}/>`};
+/* De legende onder de grafiek: enkel wat er op dit moment getekend is. */
+function legend(d){
+  const li=(svg,n)=>`<li class="key">${svg}${n}</li>`, ln=(k,n)=>li(`<svg>${keyLine(k)}</svg>`,n);
+  $('#legend').innerHTML=ln('niv','Niveau')+ln('prog','Prognose zonder herhaling')
+    +(d.showRep?ln('rep','Niveau met herhaling'):'')
+    +(d.showAvg?ln('avg',cap(avgName(d.win))+' zonder herhaling'):'')
+    +(d.showAvgRep?ln('avgrep',cap(avgName(d.win))+' met herhaling'):'')
+    +(d.showEv?ln('asym','Asymptoot met herhaling')+li('<svg class="hi" style="width:8px"><line x1="4" y1="0" x2="4" y2="14" style="stroke:var(--rp)" stroke-width="1.6" stroke-dasharray="4 3"/></svg>',`Evenwicht (binnen ${fN(S.settings.asym_pct)}%)`):'')
+    +li('<svg class="hi" style="width:14px"><path d="M7 1 13 13H1Z" style="fill:var(--cm)"/></svg>','Toevoeging uit het logboek');
+}
+/* Het vak boven de grafiek: wanneer het evenwicht bereikt is, en hoelang dat duurt vanaf de start van de herhaling. */
+function renderSteady({ev,win}){
+  document.querySelectorAll('.avgn').forEach(el=>el.textContent=cap(avgName(win)));
+  $('#avgHint').textContent=win===1?'Het 24-uursgemiddelde is op elk tijdstip het gemiddelde niveau van de 24 uur ervoor.'
+    :`Het gemiddelde is op elk tijdstip dat van de ${win} dagen ervoor: één volledige herhaling, zodat de lijn niet mee op en neer gaat.`;
+  $('#evRow').hidden=$('#evB').hidden=!ev;
+  if(!ev)return;
+  const y=fN(S.settings.asym_pct), from=`de start van de ${S.entries.filter(e=>e.every).length>1?'laatste ':''}herhaling (${fD(ev.start)} ${fT(ev.start)})`;
+  $('#evTxt').innerHTML=(ev.t-ev.start<H/2?`Het ${avgName(win)} ligt al vanaf ${from} binnen ${y}% van zijn evenwicht.`
+    :`${ev.t<=Date.now()?'Bereikt':'Wordt bereikt'} op <b class="num">${fD(ev.t)} ${fT(ev.t)}</b>, <b>${span(ev.t-ev.start)}</b> na ${from}.`)
+    +` Asymptoot: <b class="num">${pct(ev.mean)}</b>`+(ev.flat?'.':', het midden waarrond het gemiddelde nog wat blijft schommelen.');
+}
 
 /* De tooltip rekent zelf op tijdstip t: de lijnen zijn voor het tekenen uitgedund en hebben niet overal hetzelfde punt. */
 function tip(ps){
-  const t=(ps.find(x=>x.seriesType==='line')||ps[0]).value[0], st=S.settings, later=t>G.now, rep=t>G.from;
+  const t=(ps.find(x=>x.seriesType==='line')||ps[0]).value[0], st=S.settings, later=t>G.now, rep=t>G.from, avg=cap(avgName(G.win));
   const row=(k,n,v)=>`<svg class="tk">${keyLine(k)}</svg>${n}: <b>${pct(v)}</b><br>`;
   let s=`${fD(t)} ${fT(t)}<br>`+row(later?'prog':'niv',later?'Prognose zonder herhaling':'Niveau',level(t));
   if(rep&&G.showRep)s+=row('rep','Niveau met herhaling',sweep([t],G.all,st).L[0]);
-  if(G.showAvg)s+=row('avg',rep?'24-uursgemiddelde zonder herhaling':'24-uursgemiddelde',average([t],G.ents,st)[0]);
-  if(G.showAvgRep&&(rep||!G.showAvg))s+=row('avgrep','24-uursgemiddelde met herhaling',average([t],G.all,st)[0]);
-  for(const x of ps)if(x.seriesName==='Toevoeging')s+=`Toevoeging: <b>${fN(x.data.a)}</b>${x.data.daily?' (dagelijks herhaald)':''}<br>`;
+  if(G.showAvg)s+=row('avg',rep?avg+' zonder herhaling':avg,average([t],G.ents,st,G.win)[0]);
+  if(G.showAvgRep&&(rep||!G.showAvg))s+=row('avgrep',avg+' met herhaling',average([t],G.all,st,G.win)[0]);
+  for(const x of ps)if(x.seriesName==='Toevoeging')s+=`Toevoeging: <b>${fN(x.data.a)}</b>${x.data.rep?` (${x.data.rep} herhaald)`:''}<br>`;
   return s;
 }
 
 function render(){
-  const vw=chart?view():null;
-  const d=G=build();
+  const vw=chart?view():null, d=G=build(), follow=mode===0||mode==='ev';
+  if(mode==='ev'&&!d.ev)mark(7);  /* er wordt niets meer herhaald */
   $('#kNow').textContent=pct(level(d.now));
   $('#k24').textContent=pct(level(d.now+DAY));
   const last=lastEntry();
   $('#kLast').textContent=last?`${fN(last.a)} · ${fD(last.t)} ${fT(last.t)}`:'geen';
-  renderTable();
-  $('#repHint').hidden=d.any||!S.entries.length;
-  for(const id of ['lR','lG','lL'])$('#'+id).closest('.key').classList.toggle('off',!d.any);
+  renderTable();renderReps();renderSteady(d);legend(d);
+  for(const id of ['lR','lG'])$('#'+id).closest('.key').classList.toggle('off',!d.any);
   if(!chart)return;
   const pr=css('--pr'),rp=css('--rp'),cm=css('--cm'),ink=css('--ink'),mute=css('--mute'),line=css('--line');
   chart.setOption({
@@ -407,29 +546,75 @@ function render(){
       {name:'Niveau met herhaling',type:'line',data:d.rep,showSymbol:false,sampling:'lttb',lineStyle:stroke('rep'),itemStyle:{color:rp}},
       {name:'Gemiddelde',type:'line',data:d.avg,showSymbol:false,sampling:'lttb',lineStyle:stroke('avg'),itemStyle:{color:pr},z:3},
       {name:'Gemiddelde met herhaling',type:'line',data:d.avgrep,showSymbol:false,sampling:'lttb',lineStyle:stroke('avgrep'),itemStyle:{color:rp},z:3},
+      /* twee punten op de hoogte van de asymptoot, zodat ze altijd binnen de verticale as valt; de markLine tekent haar */
+      {name:'Evenwicht',type:'line',data:d.showEv?[[d.start,d.ev.mean],[d.end,d.ev.mean]]:[],symbol:'none',silent:true,tooltip:{show:false},lineStyle:{opacity:0},emphasis:{disabled:true},z:2,
+       markLine:{symbol:'none',silent:true,data:d.showEv?[
+         {yAxis:d.ev.mean,lineStyle:stroke('asym'),label:{formatter:`asymptoot ${pct(d.ev.mean)}`,position:'insideStartTop',color:mute,backgroundColor:css('--bg'),padding:[1,4]}},
+         {xAxis:d.ev.t,lineStyle:{color:rp,width:1.6,type:[4,3]},label:{formatter:`evenwicht ${fD(d.ev.t)} ${fT(d.ev.t)}`,align:'right',color:ink}}]:[]}},
       {name:'Toevoeging',type:'scatter',data:d.pts,symbol:'triangle',symbolSize:11,itemStyle:{color:cm},z:5}
     ]
   });
-  if(vw&&vw[1]>vw[0])zoomTo(vw[0],vw[1]);
-  syncRange();
+  const to=follow?range(mode):vw;  /* Alles en Evenwicht groeien mee met de gegevens, anders blijft de periode staan */
+  if(to&&to[1]>to[0])zoomTo(to[0],to[1]);
 }
 
 function view(){
   try{const ax=chart.getModel().getComponent('xAxis',0).axis.scale.getExtent();return ax}catch(e){return null}
 }
-function zoomTo(a,b){if(chart&&b>a)chart.dispatchAction({type:'dataZoom',startValue:a,endValue:b})}
+/* stil: anders zou dit lijken op zelf zoomen, en dat zet de gekozen knop uit */
+function zoomTo(a,b){if(chart&&b>a){chart.dispatchAction({type:'dataZoom',startValue:a,endValue:b},{silent:true});syncRange()}}
 function syncRange(){const v=view();if(!v)return;$('#from').value=toLocalInput(v[0]);$('#to').value=toLocalInput(v[1])}
-function period(days){
-  document.querySelectorAll('[data-p]').forEach(b=>b.classList.toggle('on',+b.dataset.p===days));
-  const now=Date.now();
-  if(!days){zoomTo(G.start,G.end);return}
-  zoomTo(now-days*DAY,now+days*DAY/6);
+function mark(m){mode=m;document.querySelectorAll('[data-p]').forEach(b=>b.classList.toggle('on',b.dataset.p===String(m)))}
+function range(m){
+  if(m==='ev')return [G.ev.from,G.ev.to];
+  const now=Date.now();return m?[now-m*DAY,now+m*DAY/6]:[G.start,G.end];
 }
+function period(m){mark(m);render();if(mode!==null)zoomTo(...range(mode))}
+/* na het openen van de pagina, en telkens als je een herhaling instelt of wijzigt */
+function toSteady(){if(S.settings.asym_view&&G.ev)period('ev')}
 
 function renderTable(){
   const tb=$('#tb'), ents=[...S.entries].sort((a,b)=>b.t-a.t), Dms=S.settings.dur*H;
   $('#empty').hidden=ents.length>0;
-  tb.innerHTML=ents.map(e=>`<tr data-id="${e.id}" class="${e.id===editId?'ed':''}"><td class="num" data-l="Datum">${fD(e.t)}</td><td class="num" data-l="Tijd">${fT(e.t)}</td><td class="r num" data-l="Hoeveelheid">${fN(e.a)}</td><td class="r num" data-l="Niveau na opname">${pct(level(e.t+Dms))}</td><td class="c" data-l="Dagelijks"><input type="checkbox" data-rep="${e.id}"${e.daily?' checked':''} aria-label="Dagelijks herhalen in de oranje lijnen: ${fN(e.a)} om ${fT(e.t)}, vanaf ${fD(e.t)}"></td><td data-l=""><div class="btns" style="justify-content:flex-end"><button data-ed="${e.id}">Wijzig</button><button data-del="${e.id}">Verwijder</button></div></td></tr>`).join('');
+  tb.innerHTML=ents.map(e=>`<tr data-id="${e.id}" class="${e.id===editId?'ed':''}"><td class="num" data-l="Datum">${fD(e.t)}</td><td class="num" data-l="Tijd">${fT(e.t)}</td><td class="r num" data-l="Hoeveelheid">${fN(e.a)}</td><td class="r num" data-l="Niveau na opname">${pct(level(e.t+Dms))}</td><td data-l="Herhalen"><label class="rp"><input type="checkbox" data-rep="${e.id}"${e.every?' checked':''} aria-label="Herhalen in de oranje lijnen: ${fN(e.a)} om ${fT(e.t)}, vanaf ${fD(e.t)}">${e.every?repTxt(e):''}</label></td><td data-l=""><div class="btns" style="justify-content:flex-end"><button data-ed="${e.id}">Wijzig</button><button data-del="${e.id}">Verwijder</button></div></td></tr>`).join('');
+}
+
+/* Het vak Herhaling: alles wat herhaald wordt, de recentste bovenaan. Het wordt niet opnieuw getekend terwijl
+   je er iets invult of net een knop indrukt (anders raakt die klik verloren), wel meteen daarna. */
+let pressing=false, redo=false;
+function renderReps(force){
+  const list=S.entries.filter(e=>e.every).sort((a,b)=>a.t-b.t), at=document.activeElement;
+  $('#repEmpty').hidden=list.length>0;
+  if(pressing){redo=redo||!!force;return}
+  if(!force&&list.length&&at.matches('#reps input'))return;
+  const key=at.closest('#reps')&&at.dataset.key;
+  $('#reps').innerHTML=list.map((e,i)=>{
+    const next=S.settings.rep_last&&list[i+1], tms=timesOf(e), what=`${fN(e.a)} van ${fD(e.t)} ${fT(e.t)}`;
+    return `<li data-id="${e.id}" class="${next?'old':''}"><div class="w"><b class="num">${fN(e.a)}${tms.length>1?' per keer':''}</b><small>vanaf ${fD(e.t)} ${fT(e.t)}${next?`, telt tot ${fD(next.t)} ${fT(next.t)}`:', loopt door'}</small></div>
+      <div class="n">elke <input type="number" class="few" data-ev data-key="ev${e.id}" value="${e.every}" step="1" min="1" max="366" inputmode="numeric" aria-label="Om de hoeveel dagen herhalen: ${what}"><span>${days(e.every)}</span></div>
+      <button type="button" data-stop data-key="stop${e.id}" aria-label="Niet meer herhalen: ${what}">Niet herhalen</button>
+      <div class="tms">om ${tms.map((x,n)=>`<span class="tm"><input type="time" data-tm data-key="tm${e.id}${x}" value="${x}" required aria-label="Tijdstip ${n+1}">${tms.length>1?`<button type="button" data-rm data-key="rm${e.id}${x}" aria-label="Tijdstip ${x} weghalen">×</button>`:''}</span>`).join('')}
+        ${tms.length<24?`<button type="button" data-add data-key="add${e.id}">+ Tijdstip</button>`:''}</div></li>`}).reverse().join('');
+  if(key)focusRep(key);
+}
+const focusRep=key=>$(`[data-key="${key}"]`)?.focus({preventScroll:true});
+/* every: om de hoeveel dagen, 0 = niet meer herhalen; times: op welke uren, leeg = het uur van de toevoeging zelf */
+async function setRepeat(e,every,times=e.times){
+  times=[...new Set(times)].sort();
+  if(!every||times.length===1&&times[0]===clock(e.t))times=[];
+  await send('PUT','entries/'+encodeURIComponent(e.id),{t:e.t,a:e.a,every,times});
+  if(editId===e.id)formRepeat(every);
+  if(every)toSteady();
+  const next=S.settings.rep_last&&S.entries.filter(x=>x.every&&x.t>e.t).sort((a,b)=>a.t-b.t)[0];
+  toast(every?`${fN(e.a)} van ${fD(e.t)} wordt in de oranje lijnen ${everyTxt(every)} om ${andTxt(timesOf({...e,times}))} herhaald`+(next?`, tot ${fD(next.t)} ${fT(next.t)}`:'')
+    :`${fN(e.a)} van ${fD(e.t)} wordt niet meer herhaald. De toevoeging zelf blijft in het logboek.`);
+}
+/* een nieuw tijdstip: midden in de langste pauze, op een kwartier */
+function freeTime(list){
+  const m=list.map(x=>+x.slice(0,2)*60+ +x.slice(3)).sort((a,b)=>a-b);let from=0,gap=0;
+  m.forEach((x,i)=>{const g=(m[(i+1)%m.length]-x+1440)%1440||1440;if(g>gap){gap=g;from=x}});
+  let x=Math.round((from+gap/2)/15)*15%1440;while(m.includes(x))x=(x+1)%1440;
+  return pad(Math.floor(x/60))+':'+pad(x%60);
 }
 
 /* De hoeveelheid in het formulier is die van de laatste toevoeging (dezelfde als bovenaan de pagina).
@@ -444,18 +629,23 @@ function fillAmount(){
 }
 $('#fA').addEventListener('input',()=>amtTyped=true);
 
-function resetForm(){if(editId){editId=null;amtFrom=null}amtTyped=false;fillAmount();$('#fTitle').textContent='Toevoeging registreren';$('#fBtn').textContent='Toevoegen';$('#fCancel').hidden=true;$('#fT').value=toLocalInput(Date.now());$('#fR').checked=false}
+function resetForm(){if(editId){editId=null;amtFrom=null}amtTyped=false;fillAmount();$('#fTitle').textContent='Toevoeging registreren';$('#fBtn').textContent='Toevoegen';$('#fCancel').hidden=true;$('#fT').value=toLocalInput(Date.now());formRepeat(0)}
+function formRepeat(n){$('#fR').checked=n>0;$('#fHint').hidden=!n;$('#fE').value=n||1;$('#fEu').textContent=days(n||1)}
+$('#fR').addEventListener('change',e=>$('#fHint').hidden=!e.target.checked);
+$('#fE').addEventListener('input',e=>{$('#fR').checked=true;$('#fHint').hidden=false;$('#fEu').textContent=days(+e.target.value)});
 function toast(msg,undo,err){$('#tMsg').textContent=msg;$('#tUndo').hidden=!undo;$('#toast').classList.toggle('err',!!err);$('#toast').hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>$('#toast').hidden=true,err?10000:6000)}
 
 $('#form').addEventListener('submit',async ev=>{
   ev.preventDefault();
-  const t=fromLocalInput($('#fT').value), a=Number(String($('#fA').value).replace(',','.')), daily=$('#fR').checked;
+  const t=fromLocalInput($('#fT').value), a=Number(String($('#fA').value).replace(',','.')), every=$('#fR').checked?Math.round(+$('#fE').value):0;
   if(!isFinite(t)||!isFinite(a)||a<0)return;
+  const was=(S.entries.find(e=>e.id===editId)||{every:0}).every;
   const btn=$('#fBtn');btn.disabled=true;
   try{
-    if(editId){await send('PUT','entries/'+encodeURIComponent(editId),{t,a,daily});toast('Toevoeging gewijzigd')}
-    else{await send('POST','entries',{t,a,daily});toast(`${fN(a)} toegevoegd op ${fD(t)} ${fT(t)}`+(daily?', dagelijks herhaald in de oranje lijnen':''))}
+    if(editId){await send('PUT','entries/'+encodeURIComponent(editId),{t,a,every,...(every?{}:{times:[]})});toast('Toevoeging gewijzigd')}
+    else{await send('POST','entries',{t,a,every});toast(`${fN(a)} toegevoegd op ${fD(t)} ${fT(t)}`+(every?`, ${everyTxt(every)} herhaald in de oranje lijnen`:''))}
     resetForm();renderTable();
+    if(every&&every!==was)toSteady();
   }catch(e){fail(editId?'Wijzigen mislukt':'Toevoegen mislukt',e)}  /* het formulier blijft ingevuld: opnieuw proberen kan */
   finally{btn.disabled=false}
 });
@@ -463,7 +653,7 @@ $('#fNow').addEventListener('click',()=>$('#fT').value=toLocalInput(Date.now()))
 $('#fCancel').addEventListener('click',()=>{resetForm();renderTable()});
 $('#tb').addEventListener('click',async ev=>{
   const ed=ev.target.closest('[data-ed]'), del=ev.target.closest('[data-del]');
-  if(ed){const e=S.entries.find(x=>x.id===ed.dataset.ed);if(!e)return;editId=e.id;$('#fT').value=toLocalInput(e.t);$('#fA').value=e.a;$('#fR').checked=e.daily;
+  if(ed){const e=S.entries.find(x=>x.id===ed.dataset.ed);if(!e)return;editId=e.id;$('#fT').value=toLocalInput(e.t);$('#fA').value=e.a;formRepeat(e.every);
     $('#fTitle').textContent='Toevoeging wijzigen';$('#fBtn').textContent='Opslaan';$('#fCancel').hidden=false;renderTable();$('#fT').focus()}
   if(del){const e=S.entries.find(x=>x.id===del.dataset.del);if(!e)return;del.disabled=true;
     try{await send('DELETE','entries/'+encodeURIComponent(e.id));lastDel=e;if(editId===e.id)resetForm();renderTable();
@@ -472,48 +662,81 @@ $('#tb').addEventListener('click',async ev=>{
 });
 $('#tb').addEventListener('change',async ev=>{
   const c=ev.target.closest('[data-rep]'), e=c&&S.entries.find(x=>x.id===c.dataset.rep);if(!e)return;
-  const daily=c.checked;c.disabled=true;
+  const every=c.checked?1:0;c.disabled=true;
   try{
-    await send('PUT','entries/'+encodeURIComponent(e.id),{t:e.t,a:e.a,daily});
-    if(editId===e.id)$('#fR').checked=daily;
-    const next=S.settings.rep_last&&S.entries.filter(x=>x.daily&&x.t>e.t).sort((a,b)=>a.t-b.t)[0];
-    toast(daily?`${fN(e.a)} van ${fD(e.t)} wordt in de oranje lijnen elke dag om ${fT(e.t)} herhaald`+(next?`, tot ${fD(next.t)} ${fT(next.t)}`:''):`${fN(e.a)} om ${fT(e.t)} wordt niet meer herhaald`);
+    await setRepeat(e,every,[]);
     $(`[data-rep="${e.id}"]`)?.focus({preventScroll:true});  /* de tabel is opnieuw getekend: het toetsenbord blijft waar het was */
   }catch(err){renderTable();fail('Herhaling niet bewaard',err)}
+});
+/* ---- het vak Herhaling bedienen ---- */
+const repOf=el=>{const li=el.closest('#reps li');return li&&S.entries.find(x=>x.id===li.dataset.id)};
+/* wat er nu in de tijdvelden staat, ook als het nog niet bewaard is */
+const typed=(el,skip)=>[...el.closest('li').querySelectorAll('[data-tm]')].filter(x=>x!==skip&&isClock(x.value)).map(x=>x.value);
+let later=null;  /* een tijdveld meldt elke toets; pas als je even stopt of het veld verlaat, wordt er bewaard */
+function saveTimes(el){
+  clearTimeout(later);later=null;
+  const e=repOf(el), now=typed(el);
+  if(e&&now.length&&String([...new Set(now)].sort())!==String(timesOf(e)))setRepeat(e,e.every,now).catch(err=>{renderReps(true);fail('Tijdstip niet bewaard',err)});
+}
+$('#reps').addEventListener('change',async ev=>{
+  const c=ev.target, e=repOf(c);if(!e)return;
+  if(c.matches('[data-tm]')){clearTimeout(later);later=setTimeout(()=>saveTimes(c),1200);return}
+  const every=Number(c.value);
+  if(!Number.isInteger(every)||every<1||every>366){c.value=e.every;toast('Vul een geheel aantal dagen in, van 1 tot 366.',false,true);return}
+  try{await setRepeat(e,every,typed(c));renderReps(true)}
+  catch(err){renderReps(true);fail('Herhaling niet bewaard',err)}
+});
+$('#reps').addEventListener('focusout',ev=>{
+  if(ev.target.matches('[data-tm]')&&ev.target.isConnected){if(later)saveTimes(ev.target);setTimeout(renderReps,0)}
+});
+$('#reps').addEventListener('keydown',ev=>{if(ev.key==='Enter'&&ev.target.matches('[data-tm]'))ev.target.blur()});
+$('#reps').addEventListener('pointerdown',()=>pressing=true);
+for(const n of ['pointerup','pointercancel'])window.addEventListener(n,()=>{if(pressing)setTimeout(()=>{pressing=false;renderReps(redo);redo=false},150)});
+$('#reps').addEventListener('click',async ev=>{
+  const b=ev.target.closest('button'), e=b&&repOf(b);if(!e)return;
+  clearTimeout(later);later=null;b.disabled=true;
+  try{
+    if(b.matches('[data-stop]'))await setRepeat(e,0);
+    else if(b.matches('[data-rm]'))await setRepeat(e,e.every,typed(b,b.previousElementSibling));
+    else{const now=typed(b), x=freeTime(now);await setRepeat(e,e.every,[...now,x]);pressing=false;renderReps(true);focusRep('tm'+e.id+x)}
+  }catch(err){b.disabled=false;fail('Herhaling niet bewaard',err)}
 });
 $('#tUndo').addEventListener('click',async()=>{
   $('#toast').hidden=true;
   if(!lastDel)return;const e=lastDel;lastDel=null;
-  try{await send('POST','entries',{t:e.t,a:e.a,daily:e.daily});toast('Verwijderen ongedaan gemaakt')}
+  try{await send('POST','entries',{t:e.t,a:e.a,every:e.every,times:e.times});toast('Verwijderen ongedaan gemaakt')}
   catch(err){lastDel=e;fail('Ongedaan maken mislukt',err)}
 });
 
-const sets={sH:'half',sD:'dur',sU:'unit',sF:'ahead'};
+const sets={sH:'half',sD:'dur',sU:'unit',sF:'ahead',evP:'asym_pct'};
 /* een veld waarin je net aan het typen bent, wordt niet overschreven */
 function fillSettings(){for(const[id,k]of Object.entries(sets)){const el=$('#'+id);if(el!==document.activeElement)el.value=S.settings[k]}
   for(const[id,k]of Object.entries(TOGGLES))$('#'+id).checked=S.settings[k]}
-/* de schakelaars boven de grafiek worden bij de instellingen bewaard, dus de volgende keer staan ze nog zo */
+/* de schakelaars worden bij de instellingen bewaard, dus de volgende keer staan ze nog zo */
 for(const[id,k]of Object.entries(TOGGLES))$('#'+id).addEventListener('change',async e=>{
   const el=e.target;
-  try{await send('PUT','settings',{[k]:el.checked})}
+  try{
+    await send('PUT','settings',{[k]:el.checked});
+    if(k==='asym_view')if(el.checked)toSteady();else if(mode==='ev')period(7);
+  }
   catch(err){el.checked=S.settings[k];fail('Keuze niet bewaard',err)}
 });
-document.querySelectorAll('svg[data-k]').forEach(el=>el.innerHTML=keyLine(el.dataset.k));
 for(const[id,k]of Object.entries(sets))$('#'+id).addEventListener('change',async e=>{
   const v=Number(String(e.target.value).replace(',','.'));
-  const ok=k==='dur'||k==='ahead'?v>=0:v>0;
+  const ok=k==='dur'||k==='ahead'?v>=0:k==='asym_pct'?v>=.1&&v<=50:v>0;
   if(!isFinite(v)||!ok){e.target.value=S.settings[k];return}
   try{await send('PUT','settings',{[k]:v})}
   catch(err){e.target.value=S.settings[k];fail('Instelling niet bewaard',err)}
 });
 
 $('#imp').addEventListener('click',async()=>{
-  const re=/(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})[ T]+(\d{1,2})[:.](\d{2})\s*[;,\t ]\s*([\d.,]+)(?:\s*;\s*(dagelijks)\b)?/i;
+  const re=/(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})[ T]+(\d{1,2})[:.](\d{2})\s*[;,\t ]\s*([\d.,]+)(?:\s*;\s*(dagelijks|elke\s+(?:(\d+)\s+)?dag(?:en)?)\b(?:\s+om\s+([\d:.,\sen]+))?)?/i;
   const list=[];let bad=0;
   for(const ln of $('#io').value.split(/\r?\n/)){if(!ln.trim())continue;const m=re.exec(ln);
-    if(!m){bad++;continue}const t=new Date(+m[3],m[2]-1,+m[1],+m[4],+m[5]).getTime(),a=Number(m[6].replace(',','.'));
-    if(!isFinite(t)||!isFinite(a)){bad++;continue}
-    list.push({t,a,daily:!!m[7]})}
+    if(!m){bad++;continue}const t=new Date(+m[3],m[2]-1,+m[1],+m[4],+m[5]).getTime(),a=Number(m[6].replace(',','.')), every=m[7]?Number(m[8]||1):0;
+    const times=(every&&m[9]&&m[9].match(/\d{1,2}[:.]\d{2}/g)||[]).map(x=>x.replace('.',':').padStart(5,'0'));
+    if(!isFinite(t)||!isFinite(a)||every>366||!times.every(isClock)){bad++;continue}
+    list.push({t,a,every,times})}
   if(!list.length){$('#ioMsg').textContent=bad?`Geen enkele regel herkend (${bad}).`:'Er staat niets in het tekstvak.';return}
   /* de hele lijst gaat in één keer; regels die er al exact zo in staan, worden overgeslagen */
   try{
@@ -522,7 +745,7 @@ $('#imp').addEventListener('click',async()=>{
   }catch(e){$('#ioMsg').textContent='Importeren mislukt: '+e.message+'. Er is niets bewaard.';fail('Importeren mislukt',e)}
 });
 $('#exp').addEventListener('click',async()=>{
-  const txt=[...S.entries].sort((a,b)=>a.t-b.t).map(e=>{const d=new Date(e.t);return `${pad(d.getDate())}/${pad(d.getMonth()+1)}/${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())};${fN(e.a)}${e.daily?';dagelijks':''}`}).join('\n');
+  const txt=[...S.entries].sort((a,b)=>a.t-b.t).map(e=>{const d=new Date(e.t);return `${pad(d.getDate())}/${pad(d.getMonth()+1)}/${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())};${fN(e.a)}${e.every>1?`;elke ${e.every} dagen`:e.every?';dagelijks':''}${e.every&&e.times.length?' om '+e.times.join(', '):''}`}).join('\n');
   const io=$('#io');io.value=txt;
   /* het klembord-API werkt alleen via https; over gewoon http valt het terug op selecteren + kopiëren */
   let copied=false;
@@ -531,9 +754,9 @@ $('#exp').addEventListener('click',async()=>{
   $('#ioMsg').textContent=copied?'Gekopieerd naar het klembord.':'De tekst staat geselecteerd in het tekstvak; kopieer hem zelf.';
 });
 
-document.querySelectorAll('[data-p]').forEach(b=>b.addEventListener('click',()=>period(+b.dataset.p)));
+document.querySelectorAll('[data-p]').forEach(b=>b.addEventListener('click',()=>period(b.dataset.p==='ev'?'ev':+b.dataset.p)));
 for(const id of ['from','to'])$('#'+id).addEventListener('change',()=>{
-  document.querySelectorAll('[data-p]').forEach(b=>b.classList.remove('on'));
+  mark(null);
   zoomTo(fromLocalInput($('#from').value),fromLocalInput($('#to').value))});
 
 /* ---- back-up, terugzetten en wissen ---- */
@@ -564,12 +787,12 @@ window.addEventListener('storage',e=>{if(e.key===KEY||e.key===null)refresh()});
 fillSettings();resetForm();
 if(window.echarts){
   chart=echarts.init($('#chart'),null,{renderer:'canvas'});
-  chart.on('datazoom',()=>{syncRange();document.querySelectorAll('[data-p]').forEach(b=>{if(!b.matches(':focus'))b.classList.remove('on')})});
+  chart.on('datazoom',()=>{syncRange();mark(null)});  /* zelf gezoomd of geschoven */
   new ResizeObserver(()=>chart.resize()).observe($('#chart'));
   new MutationObserver(()=>render()).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>render());
 }
-render();period(7);
+period(7);
 refresh();
 /* elke minuut: gegevens opnieuw ophalen (ook wat elders veranderde) en de "nu"-lijn opschuiven */
 setInterval(refresh,60e3);
