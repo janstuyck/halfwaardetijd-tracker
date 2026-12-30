@@ -202,7 +202,7 @@ button:disabled{opacity:.6;cursor:progress}
 .foot{padding-top:0;font-size:14px;color:var(--mute)}.foot a{color:var(--pr)}
 </style>
 <!-- Het versienummer staat enkel hier: jaar.maand.volgnummer (zie README.md, "Versienummers"). -->
-<footer class="band foot"><div class="wrap">Wat je invult, blijft in deze browser en wordt nergens naartoe gestuurd. <a href="https://github.com/janstuyck/halfwaardetijd-tracker/blob/main/README_nl.md">Handleiding en voorbeelden</a> · <a href="https://github.com/janstuyck/halfwaardetijd-tracker">Broncode</a> (MIT-licentie) · <a href="https://github.com/janstuyck/halfwaardetijd-tracker/blob/main/CHANGELOG.md">Versie 2026.12.2</a></div></footer>
+<footer class="band foot"><div class="wrap">Wat je invult, blijft in deze browser en wordt nergens naartoe gestuurd. <a href="https://github.com/janstuyck/halfwaardetijd-tracker/blob/main/README_nl.md">Handleiding en voorbeelden</a> · <a href="https://github.com/janstuyck/halfwaardetijd-tracker">Broncode</a> (MIT-licentie) · <a href="https://github.com/janstuyck/halfwaardetijd-tracker/blob/main/CHANGELOG.md">Versie 2026.12.3</a></div></footer>
 <div id="toast" hidden><span id="tMsg"></span><button id="tUndo">Ongedaan maken</button></div>
 
 <script src="vendor/echarts.min.js"></script>
@@ -465,9 +465,9 @@ function build(){
   const ahead=Math.max(st.ahead,0)*DAY, last=ents.length?Math.max(now,ents[ents.length-1].t):now;
   let end=Math.max(now+ahead,Math.min(last+ahead,now+366*DAY))+H;
   /* het evenwicht: van de start van de laatste herhaling tot het bereikt is, en minstens tot nu en twee herhalingen ver */
-  const ev=steady(ents,st,st.asym_pct,st.rep_last), showEv=!!ev&&st.asym_view;  /* het vinkje bepaalt de lijnen, de knop enkel de periode */
+  const ev=steady(ents,st,st.asym_pct,st.rep_last), showEv=!!ev&&st.asym_view;  /* het vinkje bepaalt de lijnen, de knop Evenwicht en hoe ver Alles loopt */
   if(ev){const to=Math.max(ev.t,now,ev.start+2*ev.every*DAY), len=to-ev.start;ev.from=ev.start-len*.04;ev.to=to+len*.08}
-  if(showEv||ev&&mode==='ev')end=Math.max(end,Math.min(ev.to,now+EV_MAX));
+  if(showEv)end=Math.max(end,Math.min(ev.to,now+EV_MAX));
   /* vanaf de eerste aangevinkte toevoeging lopen blauw en oranje uit elkaar */
   const first=ents.find(e=>e.every), any=!!first, from=any?first.t:Infinity;
   const reps=repeats(ents,end,st.rep_last), all=[...ents,...reps].sort(byT);
@@ -509,7 +509,7 @@ function renderSteady({ev,win,showEv}){
   document.querySelectorAll('.avgl').forEach(el=>el.textContent=avgName(win));
   $('#avgHint').textContent=win===1?'Het 24-uursgemiddelde is op elk tijdstip het gemiddelde niveau van de 24 uur ervoor.'
     :`Het gemiddelde is op elk tijdstip dat van de ${win} dagen ervoor: één volledige herhaling, zodat de lijn niet mee op en neer gaat.`;
-  $('#evRow').hidden=$('#evB').hidden=!ev;
+  $('#evRow').hidden=!ev;$('#evB').hidden=!showEv;
   $('[data-p="0"]').classList.toggle('o',showEv);  /* Alles loopt dan ook tot het evenwicht */
   if(!ev)return;
   const o=x=>`<b class="ov num">${x}</b>`, at=t=>o(`${fD(t)} ${fT(t)}`);
@@ -533,7 +533,7 @@ function tip(ps){
 
 function render(){
   const vw=chart?view():null, d=G=build(), follow=mode===0||mode==='ev';
-  if(mode==='ev'&&!d.ev)mark(7);  /* er wordt niets meer herhaald */
+  if(mode==='ev'&&!d.showEv)mark(7);  /* er wordt niets meer herhaald, of het vinkje is uitgezet (hier of op een ander toestel) */
   $('#kNow').textContent=pct(level(d.now));
   $('#k24').textContent=pct(level(d.now+DAY));
   const last=lastEntry();
@@ -736,7 +736,7 @@ for(const[id,k]of Object.entries(TOGGLES))$('#'+id).addEventListener('change',as
   const el=e.target;
   try{
     await send('PUT','settings',{[k]:el.checked});
-    if(k==='asym_view')if(el.checked)toSteady();else if(mode==='ev')period(7);
+    if(k==='asym_view'&&el.checked)toSteady();
   }
   catch(err){el.checked=S.settings[k];fail('Keuze niet bewaard',err)}
 });

@@ -4,6 +4,12 @@ De versienummers volgen [CalVer](https://calver.org/) (Calendar Versioning), in 
 
 Je gegevens uit een vorige versie worden vanzelf overgenomen, ook uit een oudere back-up.
 
+## 2026.12.3 (30 december 2026)
+
+**Gewijzigd**
+
+- De knop **Evenwicht** is er enkel nog als in het vak Evenwicht **Toon op grafiek** aangevinkt is.
+
 ## 2026.12.2 (30 december 2026)
 
 **Gewijzigd**
