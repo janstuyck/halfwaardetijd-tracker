@@ -1,8 +1,20 @@
 # Wijzigingen
 
-De versienummers volgen [CalVer](https://calver.org/) (Calendar Versioning), in de vorm `jaar.maand.volgnummer`. `2026.12.0` is de eerste uitgave van december 2026; `2026.12.1` zou een verbetering daarop zijn.
+De versienummers volgen [CalVer](https://calver.org/) (Calendar Versioning), in de vorm `jaar.maand.volgnummer`. `2026.12.0` is de eerste uitgave van december 2026; `2026.12.1` is een verbetering daarop.
 
 Je gegevens uit een vorige versie worden vanzelf overgenomen, ook uit een oudere back-up.
+
+## 2026.12.1 (30 december 2026)
+
+Duidelijker wat met herhalen te maken heeft: dat is nu overal oranje.
+
+**Gewijzigd**
+
+- De vinkjes die over herhalen gaan, zijn oranje in plaats van blauw. Staan ze uit, dan is hun rand lichter oranje.
+- Ook de knop **Evenwicht** boven de grafiek is oranje.
+- Het vak **Herhaling** heeft een oranje lijn links, en de hoeveelheid, het aantal dagen en de uren staan in het oranje. Een herhaling die gestopt is omdat een latere begon, blijft grijs en zwart.
+- Het vak boven de grafiek heeft nu de titel **Evenwicht**. Het tijdstip, de duur en de asymptoot staan elk op een eigen lijn, met de waarden in het oranje.
+- "Toon standaard tot het evenwicht" heet nu **Toon op grafiek**. Staat het uit, dan tekent de grafiek de asymptoot en het evenwicht nooit. De knop "Evenwicht" kiest dan enkel nog de periode.
 
 ## 2026.12.0 (21 december 2026)
 

@@ -16,9 +16,10 @@
 /* VOICE: rustig, klinisch, precies — een meetinstrument, geen speelgoed.
    IDEA: een laboratoriumplaat: één grote curve met het logboek ernaast.
    PICTURE: de niveaucurve zelf, zoombaar, met schuifbalk en prognose.
-   COLOUR and TYPE: wit, inkt #10131a, pruisisch blauw voor het niveau, oranje (amber) voor hetzelfde mét herhaling, karmijn voor toevoegingen; Literata.
+   COLOUR and TYPE: wit, inkt #10131a, pruisisch blauw voor het niveau, oranje (amber) voor alles wat met herhalen te maken heeft (lijnen, vinkjes, waarden), karmijn voor toevoegingen; Literata.
+   Oranje: --rp voor de lijnen in de grafiek en de legende; erbuiten --ro (vlakken, randen), --rt (tekst) en --rl (rand van een leeg vinkje), in het donker rustiger dan --rp.
    LAYOUT: kerncijfers bovenaan; grafiek op volle breedte, met de weergavekeuzes erboven en de legende eronder; dan links invoer en instellingen, rechts herhaling en logboek. */
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1217);--ink:light-dark(#10131a,#e8eaf0);--mute:light-dark(#5b6170,#9aa1b2);--line:light-dark(#e3e6ec,#262b36);--pr:light-dark(#0b4f8a,#6fb0ee);--cm:light-dark(#c1121f,#ff6b74);--rp:light-dark(#b06f00,#e3a63a);--soft:light-dark(#f3f6fa,#161b24);--field:light-dark(#fff,#12161d)}
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1217);--ink:light-dark(#10131a,#e8eaf0);--mute:light-dark(#5b6170,#9aa1b2);--line:light-dark(#e3e6ec,#262b36);--pr:light-dark(#0b4f8a,#6fb0ee);--cm:light-dark(#c1121f,#ff6b74);--rp:light-dark(#b06f00,#e3a63a);--ro:light-dark(#b06f00,#bf8e49);--rt:light-dark(#9a6100,#bf8e49);--rl:light-dark(#c07f22,#866538);--soft:light-dark(#f3f6fa,#161b24);--field:light-dark(#fff,#12161d)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
@@ -32,10 +33,20 @@ button,input,textarea,select{font:inherit;font-size:16px;color:var(--ink)}
 button{min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:var(--field);cursor:pointer}
 button:hover{border-color:var(--pr)}button.pri{background:var(--pr);border-color:var(--pr);color:light-dark(#fff,#0f1217);font-weight:600}
 button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button.o{color:var(--rt);border-color:var(--rl)}button.o:hover{border-color:var(--rt)}button.o.on{background:var(--rt);color:var(--bg);border-color:var(--rt)}
 button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--pr);outline-offset:2px}
 input,textarea{min-height:44px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--field);width:100%}
 label{font-size:14px;color:var(--mute);display:block;margin-bottom:4px}
-input[type=checkbox]{width:20px;height:20px;min-height:0;margin:0;padding:0;flex:none;accent-color:var(--pr);cursor:pointer}
+/* Vinkjes: blauw, of oranje (class o) als ze over herhalen gaan; dan is ook de rand oranje als ze uit staan.
+   Zelf getekend, want de rand van een gewoon vinkje kun je niet kleuren. */
+input[type=checkbox]{--ck:var(--pr);--cb:light-dark(#767b88,#7d8495);appearance:none;display:inline-grid;place-content:center;width:20px;height:20px;min-height:0;margin:0;padding:0;flex:none;border:1.5px solid var(--cb);border-radius:4px;background:var(--field);cursor:pointer;print-color-adjust:exact}
+input[type=checkbox].o{--ck:var(--ro);--cb:var(--rl)}
+input[type=checkbox]:hover{border-color:var(--ck)}
+input[type=checkbox]:checked{background:var(--ck);border-color:var(--ck)}
+input[type=checkbox]:checked::before{content:"";width:14px;height:14px;background:var(--bg);clip-path:polygon(12% 48%,0 61%,37% 95%,100% 22%,87% 10%,36% 69%)}
+input[type=checkbox]:disabled{opacity:.6}
+@media(forced-colors:active){input[type=checkbox]{appearance:auto}input[type=checkbox]::before{display:none}}
+.ov,input.ov{color:var(--rt);font-weight:600}
 .num{font-variant-numeric:tabular-nums;white-space:nowrap}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
@@ -81,24 +92,24 @@ label.key{cursor:pointer}.key.off{color:var(--mute)}
 .chk{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;min-height:32px;margin:0 0 12px;font-size:15px;color:var(--ink)}
 .chk label,label.chk{margin:0;font-size:15px;color:var(--ink);cursor:pointer}
 input.few{width:76px;min-height:36px;padding:4px 8px}
-.ev{border:1px solid var(--line);border-left:3px solid var(--rp);border-radius:8px;padding:8px 14px;margin:0 0 10px;background:var(--soft)}
-.ev .chk{margin:0;gap:0 28px}.ev .key{font-size:15px}.ev p{margin:4px 0 0;font-size:15px}
+.ev{border:1px solid var(--line);border-left:3px solid var(--ro);border-radius:8px;padding:8px 14px;margin:0 0 10px;background:var(--soft)}
+.ev .chk{margin:0;gap:0 28px}.ev .key{font-size:15px}.ev p{margin:2px 0 0;font-size:15px}.ev h2{margin:0;font-size:18px}
 @media(max-width:600px){.ctrl .rng{margin-left:0;width:100%}.ctrl .rng div{width:calc(50% - 4px)}}
 </style>
 <section class="band" style="padding-top:12px"><div class="wrap">
   <div class="ctrl">
-    <button data-p="1">Dag</button><button data-p="7">Week</button><button data-p="30">Maand</button><button data-p="0">Alles</button><button data-p="ev" id="evB" hidden>Evenwicht</button>
+    <button data-p="1">Dag</button><button data-p="7">Week</button><button data-p="30">Maand</button><button data-p="0">Alles</button><button data-p="ev" id="evB" class="o" hidden>Evenwicht</button>
     <div class="rng"><div><label for="from">Van</label><input type="datetime-local" id="from"></div><div><label for="to">Tot</label><input type="datetime-local" id="to"></div><div class="n"><label for="sF">Prognose (dagen)</label><input type="number" id="sF" step="1" min="0"></div></div>
   </div>
   <div class="lines" role="group" aria-label="Welke lijnen de grafiek toont">
     <span class="key">Toon ook:</span>
-    <label class="key"><input type="checkbox" id="lR">Niveau met herhaling</label>
+    <label class="key"><input type="checkbox" id="lR" class="o">Niveau met herhaling</label>
     <label class="key"><input type="checkbox" id="lA"><span><span class="avgn">24-uursgemiddelde</span> zonder herhaling</span></label>
-    <label class="key"><input type="checkbox" id="lG"><span><span class="avgn">24-uursgemiddelde</span> met herhaling</span></label>
+    <label class="key"><input type="checkbox" id="lG" class="o"><span><span class="avgn">24-uursgemiddelde</span> met herhaling</span></label>
   </div>
   <div class="ev" id="evRow" hidden>
-    <div class="chk"><label class="key"><input type="checkbox" id="evV">Toon standaard tot het evenwicht</label><span><span class="avgn">24-uursgemiddelde</span> binnen <input type="number" class="few" id="evP" step="any" min="0.1" max="50" aria-label="Evenwicht: hoogstens zoveel procent van de asymptoot"> % van de asymptoot</span></div>
-    <p id="evTxt"></p>
+    <div class="chk"><h2>Evenwicht</h2><label class="key"><input type="checkbox" id="evV" class="o">Toon op grafiek</label><span>Evenwicht bereikt bij <span class="avgl">24-uursgemiddelde</span> binnen <input type="number" class="few ov" id="evP" step="any" min="0.1" max="50" aria-label="Evenwicht: hoogstens zoveel procent van de asymptoot"> % van de asymptoot</span></div>
+    <div id="evTxt"></div>
   </div>
   <div class="chart"><div id="chart"></div></div>
   <ul class="legend" id="legend" aria-label="Legende"></ul>
@@ -121,7 +132,10 @@ td .rp{display:inline-flex;align-items:center;vertical-align:middle;gap:6px;marg
 .reps li{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;padding:10px 0;border-bottom:1px solid var(--line)}
 .reps .w{flex:1 1 200px}.reps .w small{display:block;font-size:13px;color:var(--mute)}
 .reps .n{display:flex;align-items:center;gap:8px}.reps .n span{min-width:3.4em}
-.reps li.old .w b{color:var(--mute)}
+.card.rep{border-left:3px solid var(--ro)}
+.reps .w b,.reps input{color:var(--rt);font-weight:600}
+.reps li.old .w b{color:var(--mute)}.reps li.old input{color:var(--ink);font-weight:400}
+.reps button:hover{border-color:var(--ro)}
 .reps button{min-height:36px;padding:0 10px;font-size:14px}
 .reps .tms{flex:1 1 100%;display:flex;flex-wrap:wrap;align-items:center;gap:8px}
 .reps .tm{display:inline-flex}.reps .tm input{width:auto;min-width:104px;min-height:36px;padding:4px 8px}
@@ -143,7 +157,7 @@ tr.ed td{background:light-dark(#e8f0f8,#1a2533)}
           <div><label for="fT">Datum en tijdstip</label><input type="datetime-local" id="fT" required></div>
           <div><label for="fA">Hoeveelheid</label><input type="number" id="fA" step="any" min="0" value="1" required inputmode="decimal"></div>
         </div>
-        <div class="chk"><input type="checkbox" id="fR"><label for="fR">Herhalen, elke</label><input type="number" class="few" id="fE" step="1" min="1" max="366" value="1" required inputmode="numeric" aria-label="Om de hoeveel dagen herhalen"><span id="fEu">dag</span></div>
+        <div class="chk"><input type="checkbox" id="fR" class="o"><label for="fR">Herhalen, elke</label><input type="number" class="few" id="fE" step="1" min="1" max="366" value="1" required inputmode="numeric" aria-label="Om de hoeveel dagen herhalen"><span id="fEu">dag</span></div>
         <p class="hint" id="fHint" style="margin:-4px 0 12px" hidden>Meer keren per dag, of op een ander uur? Dat stel je daarna in het vak Herhaling in.</p>
         <div class="btns"><button class="pri" type="submit" id="fBtn">Toevoegen</button><button type="button" id="fNow">Nu</button><button type="button" id="fCancel" hidden>Annuleren</button></div>
       </form>
@@ -164,11 +178,11 @@ tr.ed td{background:light-dark(#e8f0f8,#1a2533)}
     </div>
   </div>
   <div class="col">
-    <div class="card">
+    <div class="card rep">
       <h2>Herhaling</h2>
       <ul class="reps" id="reps"></ul>
       <p class="empty" id="repEmpty" style="padding-top:0">Er wordt nog niets herhaald. Vink "Herhalen" aan bij een toevoeging in het logboek, of meteen bij het registreren.</p>
-      <label class="chk" style="margin-bottom:0"><input type="checkbox" id="lL">Enkel de laatste herhaling telt</label>
+      <label class="chk" style="margin-bottom:0"><input type="checkbox" id="lL" class="o">Enkel de laatste herhaling telt</label>
       <p class="hint">Een herhaalde toevoeging telt in de oranje lijnen telkens op de ingestelde uren nog eens mee, ook in het verleden en boven op het logboek. In het logboek zelf komt er niets bij. De toevoeging zelf neemt de plaats in van het dichtstbijzijnde uur; de herhaling gaat verder met het volgende. Met "Enkel de laatste herhaling telt" stopt een herhaling zodra een latere begint.</p>
     </div>
     <div class="card">
@@ -188,7 +202,7 @@ button:disabled{opacity:.6;cursor:progress}
 .foot{padding-top:0;font-size:14px;color:var(--mute)}.foot a{color:var(--pr)}
 </style>
 <!-- Het versienummer staat enkel hier: jaar.maand.volgnummer (zie README.md, "Versienummers"). -->
-<footer class="band foot"><div class="wrap">Wat je invult, blijft in deze browser en wordt nergens naartoe gestuurd. <a href="https://github.com/janstuyck/halfwaardetijd-tracker/blob/main/README_nl.md">Handleiding en voorbeelden</a> · <a href="https://github.com/janstuyck/halfwaardetijd-tracker">Broncode</a> (MIT-licentie) · <a href="https://github.com/janstuyck/halfwaardetijd-tracker/blob/main/CHANGELOG.md">Versie 2026.12.0</a></div></footer>
+<footer class="band foot"><div class="wrap">Wat je invult, blijft in deze browser en wordt nergens naartoe gestuurd. <a href="https://github.com/janstuyck/halfwaardetijd-tracker/blob/main/README_nl.md">Handleiding en voorbeelden</a> · <a href="https://github.com/janstuyck/halfwaardetijd-tracker">Broncode</a> (MIT-licentie) · <a href="https://github.com/janstuyck/halfwaardetijd-tracker/blob/main/CHANGELOG.md">Versie 2026.12.1</a></div></footer>
 <div id="toast" hidden><span id="tMsg"></span><button id="tUndo">Ongedaan maken</button></div>
 
 <script src="vendor/echarts.min.js"></script>
@@ -451,9 +465,9 @@ function build(){
   const ahead=Math.max(st.ahead,0)*DAY, last=ents.length?Math.max(now,ents[ents.length-1].t):now;
   let end=Math.max(now+ahead,Math.min(last+ahead,now+366*DAY))+H;
   /* het evenwicht: van de start van de laatste herhaling tot het bereikt is, en minstens tot nu en twee herhalingen ver */
-  const ev=steady(ents,st,st.asym_pct,st.rep_last), showEv=!!ev&&(st.asym_view||mode==='ev');
+  const ev=steady(ents,st,st.asym_pct,st.rep_last), showEv=!!ev&&st.asym_view;  /* het vinkje bepaalt de lijnen, de knop enkel de periode */
   if(ev){const to=Math.max(ev.t,now,ev.start+2*ev.every*DAY), len=to-ev.start;ev.from=ev.start-len*.04;ev.to=to+len*.08}
-  if(showEv)end=Math.max(end,Math.min(ev.to,now+EV_MAX));
+  if(showEv||ev&&mode==='ev')end=Math.max(end,Math.min(ev.to,now+EV_MAX));
   /* vanaf de eerste aangevinkte toevoeging lopen blauw en oranje uit elkaar */
   const first=ents.find(e=>e.every), any=!!first, from=any?first.t:Infinity;
   const reps=repeats(ents,end,st.rep_last), all=[...ents,...reps].sort(byT);
@@ -492,14 +506,16 @@ function legend(d){
 /* Het vak boven de grafiek: wanneer het evenwicht bereikt is, en hoelang dat duurt vanaf de start van de herhaling. */
 function renderSteady({ev,win}){
   document.querySelectorAll('.avgn').forEach(el=>el.textContent=cap(avgName(win)));
+  document.querySelectorAll('.avgl').forEach(el=>el.textContent=avgName(win));
   $('#avgHint').textContent=win===1?'Het 24-uursgemiddelde is op elk tijdstip het gemiddelde niveau van de 24 uur ervoor.'
     :`Het gemiddelde is op elk tijdstip dat van de ${win} dagen ervoor: één volledige herhaling, zodat de lijn niet mee op en neer gaat.`;
   $('#evRow').hidden=$('#evB').hidden=!ev;
   if(!ev)return;
-  const y=fN(S.settings.asym_pct), from=`de start van de ${S.entries.filter(e=>e.every).length>1?'laatste ':''}herhaling (${fD(ev.start)} ${fT(ev.start)})`;
-  $('#evTxt').innerHTML=(ev.t-ev.start<H/2?`Het ${avgName(win)} ligt al vanaf ${from} binnen ${y}% van zijn evenwicht.`
-    :`${ev.t<=Date.now()?'Bereikt':'Wordt bereikt'} op <b class="num">${fD(ev.t)} ${fT(ev.t)}</b>, <b>${span(ev.t-ev.start)}</b> na ${from}.`)
-    +` Asymptoot: <b class="num">${pct(ev.mean)}</b>`+(ev.flat?'.':', het midden waarrond het gemiddelde nog wat blijft schommelen.');
+  const o=x=>`<b class="ov num">${x}</b>`, at=t=>o(`${fD(t)} ${fT(t)}`);
+  const from=`de start van de ${S.entries.filter(e=>e.every).length>1?'laatste ':''}herhaling (${at(ev.start)})`;
+  $('#evTxt').innerHTML=(ev.t-ev.start<H/2?`<p>Al bereikt vanaf ${from}</p>`
+    :`<p>${ev.t<=Date.now()?'Bereikt':'Wordt bereikt'} op ${at(ev.t)}</p><p>${span(ev.t-ev.start).replace(/\d+/g,o)} na ${from}</p>`)
+    +`<p>Asymptoot: ${o(pct(ev.mean))}, ${ev.flat?'de waarde waar het gemiddelde naartoe gaat':'het midden waarrond het gemiddelde nog wat blijft schommelen'}</p>`;
 }
 
 /* De tooltip rekent zelf op tijdstip t: de lijnen zijn voor het tekenen uitgedund en hebben niet overal hetzelfde punt. */
@@ -576,7 +592,7 @@ function toSteady(){if(S.settings.asym_view&&G.ev)period('ev')}
 function renderTable(){
   const tb=$('#tb'), ents=[...S.entries].sort((a,b)=>b.t-a.t), Dms=S.settings.dur*H;
   $('#empty').hidden=ents.length>0;
-  tb.innerHTML=ents.map(e=>`<tr data-id="${e.id}" class="${e.id===editId?'ed':''}"><td class="num" data-l="Datum">${fD(e.t)}</td><td class="num" data-l="Tijd">${fT(e.t)}</td><td class="r num" data-l="Hoeveelheid">${fN(e.a)}</td><td class="r num" data-l="Niveau na opname">${pct(level(e.t+Dms))}</td><td data-l="Herhalen"><label class="rp"><input type="checkbox" data-rep="${e.id}"${e.every?' checked':''} aria-label="Herhalen in de oranje lijnen: ${fN(e.a)} om ${fT(e.t)}, vanaf ${fD(e.t)}">${e.every?repTxt(e):''}</label></td><td data-l=""><div class="btns" style="justify-content:flex-end"><button data-ed="${e.id}">Wijzig</button><button data-del="${e.id}">Verwijder</button></div></td></tr>`).join('');
+  tb.innerHTML=ents.map(e=>`<tr data-id="${e.id}" class="${e.id===editId?'ed':''}"><td class="num" data-l="Datum">${fD(e.t)}</td><td class="num" data-l="Tijd">${fT(e.t)}</td><td class="r num" data-l="Hoeveelheid">${fN(e.a)}</td><td class="r num" data-l="Niveau na opname">${pct(level(e.t+Dms))}</td><td data-l="Herhalen"><label class="rp"><input type="checkbox" class="o" data-rep="${e.id}"${e.every?' checked':''} aria-label="Herhalen in de oranje lijnen: ${fN(e.a)} om ${fT(e.t)}, vanaf ${fD(e.t)}">${e.every?repTxt(e):''}</label></td><td data-l=""><div class="btns" style="justify-content:flex-end"><button data-ed="${e.id}">Wijzig</button><button data-del="${e.id}">Verwijder</button></div></td></tr>`).join('');
 }
 
 /* Het vak Herhaling: alles wat herhaald wordt, de recentste bovenaan. Het wordt niet opnieuw getekend terwijl

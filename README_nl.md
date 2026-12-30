@@ -23,6 +23,8 @@ Vergissing? In het **logboek** kun je elke toevoeging wijzigen of verwijderen. E
 
 ## De grafiek
 
+**Oranje is alles wat met herhalen te maken heeft**, ook de vinkjes en de waarden buiten de grafiek. Blauw is zonder herhaling.
+
 | Lijn | Wat ze toont |
 |---|---|
 | Blauw, vol | het niveau tot nu |
@@ -53,10 +55,10 @@ Vink **Herhalen** aan bij een toevoeging in het logboek, of meteen bij het regis
 
 ### Tot het evenwicht
 
-Bij een herhaling gaat het gemiddelde niveau op de lange duur naar een vaste waarde, de asymptoot. Er verdwijnt dan evenveel als er bij komt. Boven de grafiek lees je wanneer het gemiddelde daar binnen 5% van ligt, en hoelang dat duurt vanaf de start van de herhaling. Het percentage kun je zelf kiezen.
+Bij een herhaling gaat het gemiddelde niveau op de lange duur naar een vaste waarde, de asymptoot. Er verdwijnt dan evenveel als er bij komt. In het vak **Evenwicht** boven de grafiek lees je wanneer het gemiddelde daar binnen 5% van ligt, en hoelang dat duurt vanaf de start van de herhaling. Het percentage kun je zelf kiezen.
 
 - De knop **Evenwicht** toont de periode van de start van de herhaling tot dat tijdstip.
-- Met **Toon standaard tot het evenwicht** opent de grafiek zo. Haal je het vinkje weg, dan opent hij met de laatste week.
+- Met **Toon op grafiek** tekent de grafiek de asymptoot en het evenwicht, en opent hij met die periode. Haal je het vinkje weg, dan verdwijnen beide lijnen en opent hij met de laatste week.
 
 ## Instellingen
 
