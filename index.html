@@ -62,6 +62,11 @@ input[type=checkbox]:disabled{opacity:.6}
 #status{font-size:13px;color:var(--mute);margin-top:8px}
 #status.err{color:var(--cm);font-weight:600}
 </style>
+<style>
+.news{display:flex;flex-wrap:wrap;gap:8px 24px;align-items:center;border:1px solid var(--line);border-left:3px solid var(--pr);border-radius:8px;padding:12px 14px;background:var(--soft);font-size:15px}
+.news div{flex:1 1 260px}.news h2{margin:0 0 2px;font-size:18px}.news ul{margin:0 0 4px;padding-left:1.2em}.news a{color:var(--pr)}
+</style>
+<section class="band" id="news" style="padding-bottom:0" aria-labelledby="newsT" hidden><div class="wrap news"><div><h2 id="newsT">Nieuw sinds je vorige bezoek</h2><ul><li data-v="2026.12.4">Na een update lees je voortaan hier, bovenaan de pagina, wat er veranderd is.</li><li data-v="2026.12.3">De knop <b>Evenwicht</b> is er enkel nog als <b>Toon op grafiek</b> aangevinkt is in het vak Evenwicht.</li><li data-v="2026.12.2">Met <b>Toon op grafiek</b> aan toont de knop <b>Alles</b> het verloop tot het evenwicht.</li><li data-v="2026.12.1">Alles wat met herhalen te maken heeft, is nu oranje, en het vak <b>Evenwicht</b> is duidelijker ingedeeld.</li></ul><a href="https://github.com/janstuyck/halfwaardetijd-tracker/blob/main/CHANGELOG.md">Alle wijzigingen</a></div><button type="button" id="newsX">Sluiten</button></div></section>
 <header class="band" style="padding-bottom:8px"><div class="wrap">
   <div class="top">
     <div>
@@ -202,7 +207,7 @@ button:disabled{opacity:.6;cursor:progress}
 .foot{padding-top:0;font-size:14px;color:var(--mute)}.foot a{color:var(--pr)}
 </style>
 <!-- Het versienummer staat enkel hier: jaar.maand.volgnummer (zie README.md, "Versienummers"). -->
-<footer class="band foot"><div class="wrap">Wat je invult, blijft in deze browser en wordt nergens naartoe gestuurd. <a href="https://github.com/janstuyck/halfwaardetijd-tracker/blob/main/README_nl.md">Handleiding en voorbeelden</a> · <a href="https://github.com/janstuyck/halfwaardetijd-tracker">Broncode</a> (MIT-licentie) · <a href="https://github.com/janstuyck/halfwaardetijd-tracker/blob/main/CHANGELOG.md">Versie 2026.12.3</a></div></footer>
+<footer class="band foot"><div class="wrap">Wat je invult, blijft in deze browser en wordt nergens naartoe gestuurd. <a href="https://github.com/janstuyck/halfwaardetijd-tracker/blob/main/README_nl.md">Handleiding en voorbeelden</a> · <a href="https://github.com/janstuyck/halfwaardetijd-tracker">Broncode</a> (MIT-licentie) · <a href="https://github.com/janstuyck/halfwaardetijd-tracker/blob/main/CHANGELOG.md">Versie 2026.12.4</a></div></footer>
 <div id="toast" hidden><span id="tMsg"></span><button id="tUndo">Ongedaan maken</button></div>
 
 <script src="vendor/echarts.min.js"></script>
@@ -802,6 +807,21 @@ $('#bWipe').addEventListener('click',async()=>{
 });
 /* dezelfde pagina in een ander tabblad: meteen gelijk lopen */
 window.addEventListener('storage',e=>{if(e.key===KEY||e.key===null)refresh()});
+/* ---- het balkje "Nieuw sinds je vorige bezoek" ----
+   De browser onthoudt welke versie de bezoeker het laatst zag; er gaat niets naar buiten. Een nieuwe bezoeker
+   ziet het balkje niet. Wie al gegevens heeft maar nog geen onthouden versie, zag hoogstens 2026.12.0. */
+{
+  const SEEN=KEY+'-versie', bar=$('#news'), items=[...bar.querySelectorAll('li')], newest=items[0].dataset.v;
+  const nr=v=>v.split('.').reduce((n,x)=>n*1000+ +x,0);
+  const remember=()=>{try{localStorage.setItem(SEEN,newest)}catch(e){}};
+  let seen=newest;  /* geen toegang tot het geheugen van de browser: dan ook geen balkje, anders komt het elke keer terug */
+  try{seen=localStorage.getItem(SEEN)||(localStorage.getItem(KEY)?'2026.12.0':newest)}catch(e){}
+  if(!/^\d{4}\.\d{1,2}\.\d+$/.test(seen))seen=newest;
+  for(const li of items)li.hidden=nr(li.dataset.v)<=nr(seen);
+  bar.hidden=items.every(li=>li.hidden);
+  if(bar.hidden)remember();
+  $('#newsX').addEventListener('click',()=>{remember();bar.hidden=true});
+}
 /* start */
 fillSettings();resetForm();
 if(window.echarts){

@@ -84,7 +84,9 @@ De hoeveelheid heeft geen vaste eenheid: milligram, becquerel, graden, … Gebru
 
 Alles wat je invult, staat in het geheugen van je eigen browser. De pagina stuurt niets door: verbindingen naar andere servers zijn in de pagina zelf geblokkeerd. GitHub, dat de pagina aanbiedt, ziet wel dat je ze bezoekt, zoals elke website.
 
-Dat heeft ook gevolgen:
+Na een update staat er bovenaan de pagina kort wat er veranderd is. Je hoeft daar niets voor te doen: open je de tracker via de link, dan heb je altijd de nieuwste versie. Wie de bestanden zelf gedownload heeft, krijgt geen melding.
+
+Dat alles in je browser staat, heeft ook gevolgen:
 
 - **Elk toestel en elke browser heeft zijn eigen gegevens.** Er is geen synchronisatie.
 - **Wis je de browsergegevens, dan ben je alles kwijt.** Safari kan ze ook zelf wissen als je de pagina 7 dagen niet bezoekt. In een privévenster verdwijnen ze bij het sluiten.

@@ -4,13 +4,25 @@ De versienummers volgen [CalVer](https://calver.org/) (Calendar Versioning), in 
 
 Je gegevens uit een vorige versie worden vanzelf overgenomen, ook uit een oudere back-up.
 
+## 2026.12.4 (30 december 2026)
+
+**Kort:** Na een update lees je voortaan hier, bovenaan de pagina, wat er veranderd is.
+
+**Nieuw**
+
+- Een balkje bovenaan de pagina met wat er nieuw is sinds je vorige bezoek, en een link naar deze lijst. Na **Sluiten** komt het pas terug bij een volgende versie. De browser onthoudt zelf welke versie je het laatst zag; er wordt niets doorgestuurd.
+
 ## 2026.12.3 (30 december 2026)
+
+**Kort:** De knop **Evenwicht** is er enkel nog als **Toon op grafiek** aangevinkt is in het vak Evenwicht.
 
 **Gewijzigd**
 
 - De knop **Evenwicht** is er enkel nog als in het vak Evenwicht **Toon op grafiek** aangevinkt is.
 
 ## 2026.12.2 (30 december 2026)
+
+**Kort:** Met **Toon op grafiek** aan toont de knop **Alles** het verloop tot het evenwicht.
 
 **Gewijzigd**
 
@@ -19,7 +31,7 @@ Je gegevens uit een vorige versie worden vanzelf overgenomen, ook uit een oudere
 
 ## 2026.12.1 (30 december 2026)
 
-Duidelijker wat met herhalen te maken heeft: dat is nu overal oranje.
+**Kort:** Alles wat met herhalen te maken heeft, is nu oranje, en het vak **Evenwicht** is duidelijker ingedeeld.
 
 **Gewijzigd**
 
