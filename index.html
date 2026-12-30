@@ -108,7 +108,7 @@ input.few{width:76px;min-height:36px;padding:4px 8px}
     <label class="key"><input type="checkbox" id="lG" class="o"><span><span class="avgn">24-uursgemiddelde</span> met herhaling</span></label>
   </div>
   <div class="ev" id="evRow" hidden>
-    <div class="chk"><h2>Evenwicht</h2><label class="key"><input type="checkbox" id="evV" class="o">Toon op grafiek</label><span>Evenwicht bereikt bij <span class="avgl">24-uursgemiddelde</span> binnen <input type="number" class="few ov" id="evP" step="any" min="0.1" max="50" aria-label="Evenwicht: hoogstens zoveel procent van de asymptoot"> % van de asymptoot</span></div>
+    <div class="chk"><h2>Evenwicht</h2><label class="key"><input type="checkbox" id="evV" class="o">Toon op grafiek</label><span>Beschouw het evenwicht als bereikt wanneer het <span class="avgl">24-uursgemiddelde</span> binnen <input type="number" class="few ov" id="evP" step="any" min="0.1" max="50" aria-label="Evenwicht: hoogstens zoveel procent van de asymptoot"> % van de asymptoot valt.</span></div>
     <div id="evTxt"></div>
   </div>
   <div class="chart"><div id="chart"></div></div>
@@ -202,7 +202,7 @@ button:disabled{opacity:.6;cursor:progress}
 .foot{padding-top:0;font-size:14px;color:var(--mute)}.foot a{color:var(--pr)}
 </style>
 <!-- Het versienummer staat enkel hier: jaar.maand.volgnummer (zie README.md, "Versienummers"). -->
-<footer class="band foot"><div class="wrap">Wat je invult, blijft in deze browser en wordt nergens naartoe gestuurd. <a href="https://github.com/janstuyck/halfwaardetijd-tracker/blob/main/README_nl.md">Handleiding en voorbeelden</a> · <a href="https://github.com/janstuyck/halfwaardetijd-tracker">Broncode</a> (MIT-licentie) · <a href="https://github.com/janstuyck/halfwaardetijd-tracker/blob/main/CHANGELOG.md">Versie 2026.12.1</a></div></footer>
+<footer class="band foot"><div class="wrap">Wat je invult, blijft in deze browser en wordt nergens naartoe gestuurd. <a href="https://github.com/janstuyck/halfwaardetijd-tracker/blob/main/README_nl.md">Handleiding en voorbeelden</a> · <a href="https://github.com/janstuyck/halfwaardetijd-tracker">Broncode</a> (MIT-licentie) · <a href="https://github.com/janstuyck/halfwaardetijd-tracker/blob/main/CHANGELOG.md">Versie 2026.12.2</a></div></footer>
 <div id="toast" hidden><span id="tMsg"></span><button id="tUndo">Ongedaan maken</button></div>
 
 <script src="vendor/echarts.min.js"></script>
@@ -504,12 +504,13 @@ function legend(d){
     +li('<svg class="hi" style="width:14px"><path d="M7 1 13 13H1Z" style="fill:var(--cm)"/></svg>','Toevoeging uit het logboek');
 }
 /* Het vak boven de grafiek: wanneer het evenwicht bereikt is, en hoelang dat duurt vanaf de start van de herhaling. */
-function renderSteady({ev,win}){
+function renderSteady({ev,win,showEv}){
   document.querySelectorAll('.avgn').forEach(el=>el.textContent=cap(avgName(win)));
   document.querySelectorAll('.avgl').forEach(el=>el.textContent=avgName(win));
   $('#avgHint').textContent=win===1?'Het 24-uursgemiddelde is op elk tijdstip het gemiddelde niveau van de 24 uur ervoor.'
     :`Het gemiddelde is op elk tijdstip dat van de ${win} dagen ervoor: één volledige herhaling, zodat de lijn niet mee op en neer gaat.`;
   $('#evRow').hidden=$('#evB').hidden=!ev;
+  $('[data-p="0"]').classList.toggle('o',showEv);  /* Alles loopt dan ook tot het evenwicht */
   if(!ev)return;
   const o=x=>`<b class="ov num">${x}</b>`, at=t=>o(`${fD(t)} ${fT(t)}`);
   const from=`de start van de ${S.entries.filter(e=>e.every).length>1?'laatste ':''}herhaling (${at(ev.start)})`;
@@ -583,7 +584,9 @@ function syncRange(){const v=view();if(!v)return;$('#from').value=toLocalInput(v
 function mark(m){mode=m;document.querySelectorAll('[data-p]').forEach(b=>b.classList.toggle('on',b.dataset.p===String(m)))}
 function range(m){
   if(m==='ev')return [G.ev.from,G.ev.to];
-  const now=Date.now();return m?[now-m*DAY,now+m*DAY/6]:[G.start,G.end];
+  const now=Date.now();if(m)return [now-m*DAY,now+m*DAY/6];
+  /* Alles: tot het evenwicht als dat op de grafiek staat (en minstens tot na de laatste toevoeging), anders tot het einde van de prognose */
+  return [G.start,G.showEv?Math.min(G.end,Math.max(G.ev.to,G.ents[G.ents.length-1].t+DAY)):G.end];
 }
 function period(m){mark(m);render();if(mode!==null)zoomTo(...range(mode))}
 /* na het openen van de pagina, en telkens als je een herhaling instelt of wijzigt */

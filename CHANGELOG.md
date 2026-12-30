@@ -4,6 +4,13 @@ De versienummers volgen [CalVer](https://calver.org/) (Calendar Versioning), in 
 
 Je gegevens uit een vorige versie worden vanzelf overgenomen, ook uit een oudere back-up.
 
+## 2026.12.2 (30 december 2026)
+
+**Gewijzigd**
+
+- Staat in het vak Evenwicht **Toon op grafiek** aan, dan toont de knop **Alles** het verloop tot het evenwicht in plaats van tot het einde van de prognose. De knop is dan ook oranje.
+- Een duidelijkere zin bij het percentage in het vak Evenwicht.
+
 ## 2026.12.1 (30 december 2026)
 
 Duidelijker wat met herhalen te maken heeft: dat is nu overal oranje.

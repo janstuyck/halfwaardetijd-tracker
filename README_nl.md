@@ -58,6 +58,7 @@ Vink **Herhalen** aan bij een toevoeging in het logboek, of meteen bij het regis
 Bij een herhaling gaat het gemiddelde niveau op de lange duur naar een vaste waarde, de asymptoot. Er verdwijnt dan evenveel als er bij komt. In het vak **Evenwicht** boven de grafiek lees je wanneer het gemiddelde daar binnen 5% van ligt, en hoelang dat duurt vanaf de start van de herhaling. Het percentage kun je zelf kiezen.
 
 - De knop **Evenwicht** toont de periode van de start van de herhaling tot dat tijdstip.
+- De knop **Alles** toont het volledige logboek. Staat **Toon op grafiek** aan, dan loopt hij tot het evenwicht en is hij oranje, anders loopt hij tot het einde van de prognose.
 - Met **Toon op grafiek** tekent de grafiek de asymptoot en het evenwicht, en opent hij met die periode. Haal je het vinkje weg, dan verdwijnen beide lijnen en opent hij met de laatste week.
 
 ## Instellingen
